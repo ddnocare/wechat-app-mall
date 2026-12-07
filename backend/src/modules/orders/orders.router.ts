@@ -29,7 +29,7 @@ const service = createOrderService({
     where: { id, property: { goodsId } },
     include: { property: true }
   }),
-  createOrder: data => prisma.order.create({
+  createOrder: (data: any) => prisma.order.create({
     data: {
       userId: data.userId,
       status: data.status,
@@ -40,7 +40,7 @@ const service = createOrderService({
     }
   }),
   getOrder: id => prisma.order.findUnique({ where: { id }, include: { items: true } }),
-  updateOrder: (id, data) => prisma.order.update({ where: { id }, data }),
+  updateOrder: (id: number, data: any) => prisma.order.update({ where: { id }, data }),
   reduceStock: (goodsId, qty) => prisma.goods.update({ where: { id: goodsId }, data: { stock: { decrement: qty } } }),
   increaseSales: (goodsId, qty) => prisma.goods.update({ where: { id: goodsId }, data: { sales: { increment: qty } } }),
   addStock: (goodsId, qty) => prisma.goods.update({ where: { id: goodsId }, data: { stock: { increment: qty } } }),

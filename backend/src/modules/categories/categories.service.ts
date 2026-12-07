@@ -2,9 +2,9 @@ import { AppError } from '../../errors.js'
 import type { CategoryInput } from '../../types.js'
 
 export interface CategoryRepo {
-  list: () => Promise<Array<{ id: number; name: string; level: number }>>
-  create: (input: CategoryInput) => Promise<{ id: number } & CategoryInput>
-  update: (id: number, input: CategoryInput) => Promise<{ id: number } & CategoryInput>
+  list: () => Promise<any[]>
+  create: (input: CategoryInput) => Promise<any>
+  update: (id: number, input: CategoryInput) => Promise<any>
   countGoods: (id: number) => Promise<number>
   hasChildren: (id: number) => Promise<boolean>
   remove: (id: number) => Promise<number>

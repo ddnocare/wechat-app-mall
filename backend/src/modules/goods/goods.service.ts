@@ -2,11 +2,11 @@ import { AppError } from '../../errors.js'
 import type { GoodsInput } from '../../types.js'
 
 export interface GoodsRepo {
-  list: () => Promise<unknown[]>
-  get: (id: number) => Promise<unknown | null>
-  create: (input: GoodsInput) => Promise<{ id: number } & GoodsInput>
-  update: (id: number, input: GoodsInput) => Promise<{ id: number } & GoodsInput>
-  setStatus: (id: number, status: GoodsInput['status']) => Promise<{ id: number; status: string }>
+  list: () => Promise<any[]>
+  get: (id: number) => Promise<any | null>
+  create: (input: GoodsInput) => Promise<any>
+  update: (id: number, input: GoodsInput) => Promise<any>
+  setStatus: (id: number, status: GoodsInput['status']) => Promise<any>
   countOrders: (id: number) => Promise<number>
   remove: (id: number) => Promise<number>
 }

@@ -1,20 +1,16 @@
 import { AppError } from '../../errors.js'
 import type { OrderStatus } from '../../types.js'
 
-interface GoodsRow { id: number; price: number; stock: number; status: string; name: string }
-interface PropertyRow { id: number; goodsId: number; name: string; property: { name: string } }
-interface OrderRow { id: number; userId: number; status: OrderStatus; amount: number; items: Array<{ goodsId: number; qty: number }> }
-
 export interface OrderRepo {
-  getGoods: (id: number) => Promise<GoodsRow | null>
-  getPropertyValue: (id: number, goodsId: number) => Promise<PropertyRow | null>
-  createOrder: (data: unknown) => Promise<{ id: number; status: OrderStatus; amount: number }>
-  getOrder: (id: number) => Promise<OrderRow | null>
-  updateOrder: (id: number, data: { status: OrderStatus }) => Promise<unknown>
-  reduceStock: (goodsId: number, qty: number) => Promise<unknown>
-  increaseSales: (goodsId: number, qty: number) => Promise<unknown>
-  addStock: (goodsId: number, qty: number) => Promise<unknown>
-  reduceSales: (goodsId: number, qty: number) => Promise<unknown>
+  getGoods: (id: number) => Promise<any | null>
+  getPropertyValue: (id: number, goodsId: number) => Promise<any | null>
+  createOrder: (data: any) => Promise<any>
+  getOrder: (id: number) => Promise<any | null>
+  updateOrder: (id: number, data: any) => Promise<any>
+  reduceStock: (goodsId: number, qty: number) => Promise<any>
+  increaseSales: (goodsId: number, qty: number) => Promise<any>
+  addStock: (goodsId: number, qty: number) => Promise<any>
+  reduceSales: (goodsId: number, qty: number) => Promise<any>
 }
 
 export function createOrderService(repo: OrderRepo) {

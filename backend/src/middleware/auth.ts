@@ -22,7 +22,7 @@ export function signToken(payload: TokenPayload, expiresIn: string): string {
 
 export function verifyToken(token: string): TokenPayload {
   try {
-    return jwt.verify(token, loadConfig().jwtSecret) as TokenPayload
+    return jwt.verify(token, loadConfig().jwtSecret) as unknown as TokenPayload
   } catch {
     throw new AppError('E_TOKEN_EXPIRED', '登录已过期，请重新登录', 401)
   }
