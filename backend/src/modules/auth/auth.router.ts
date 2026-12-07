@@ -1,9 +1,10 @@
 import { Router } from 'express'
 import bcrypt from 'bcryptjs'
 import { prisma } from '../../prisma.js'
-import { signToken } from '../../middleware/auth.js'
+import { requireAuth, signToken } from '../../middleware/auth.js'
 import { AppError } from '../../errors.js'
-import { adminLogin } from './auth.service.js'
+import { loadConfig } from '../../config.js'
+import { adminLogin, wechatLogin } from './auth.service.js'
 
 export const authRouter = Router()
 
@@ -28,6 +29,65 @@ authRouter.post('/admin/auth/login', async (req, res, next) => {
       }
     )
     res.json({ code: 0, message: 'ok', data: result })
+  } catch (err) {
+    next(err)
+  }
+})
+
+async function exchangeWechatCode(code: string): Promise<{ openid: string; unionid?: string }> {
+  const config = loadConfig()
+  if (!config.wxAppId || !config.wxAppSecret) {
+    throw new AppError('E_WX_CONFIG_MISSING', '微信登录未配置', 500)
+  }
+  const url = new URL('https://api.weixin.qq.com/sns/jscode2session')
+  url.searchParams.set('appid', config.wxAppId)
+  url.searchParams.set('secret', config.wxAppSecret)
+  url.searchParams.set('js_code', code)
+  url.searchParams.set('grant_type', 'authorization_code')
+
+  const response = await fetch(url)
+  const body = await response.json() as { errcode?: number; errmsg?: string; openid?: string; unionid?: string }
+  if (body.errcode || !body.openid) {
+    throw new AppError('E_WECHAT_CODE_INVALID', body.errmsg || '登录码无效', 400)
+  }
+  return { openid: body.openid, unionid: body.unionid }
+}
+
+authRouter.post('/auth/wechat-login', async (req, res, next) => {
+  try {
+    const { code } = req.body as { code?: string }
+    if (!code) throw new AppError('E_WECHAT_CODE_INVALID', '登录码无效', 400)
+    const result = await wechatLogin(
+      { code },
+      {
+        exchangeCode: exchangeWechatCode,
+        findUser: openid => prisma.user.findUnique({ where: { openid } }),
+        createUser: input => prisma.user.create({
+          data: { openid: input.openid, unionid: input.unionid || null, nickname: '家具用户' }
+        }),
+        sign: payload => signToken(payload, '7d')
+      }
+    )
+    res.json({ code: 0, message: 'ok', data: result })
+  } catch (err) {
+    next(err)
+  }
+})
+
+authRouter.get('/auth/me', requireAuth, async (req, res, next) => {
+  try {
+    const user = await prisma.user.findUnique({ where: { id: req.user!.sub } })
+    if (!user || user.status !== 'NORMAL') throw new AppError('E_UNAUTHORIZED', '请先登录', 401)
+    res.json({
+      code: 0,
+      message: 'ok',
+      data: {
+        id: user.id,
+        openid: user.openid,
+        nickname: user.nickname || '家具用户',
+        avatar: user.avatar || ''
+      }
+    })
   } catch (err) {
     next(err)
   }

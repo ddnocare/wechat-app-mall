@@ -62,6 +62,25 @@ ordersRouter.post('/orders/:id/cancel', async (req, res, next) => {
   } catch (err) { next(err) }
 })
 ordersRouter.get('/orders', async (req, res) => {
-  const list = await prisma.order.findMany({ where: { userId: req.user!.sub } })
+  const list = await prisma.order.findMany({
+    where: { userId: req.user!.sub },
+    include: { items: { include: { goods: true } } }
+  })
   res.json({ code: 0, message: 'ok', data: { list, total: list.length } })
+})
+
+ordersRouter.get('/orders/:id', async (req, res, next) => {
+  try {
+    const order = await prisma.order.findFirst({
+      where: { id: Number(req.params.id), userId: req.user!.sub },
+      include: { items: { include: { goods: true } } }
+    })
+    if (!order) {
+      res.status(404).json({ code: 'E_ORDER_NOT_FOUND', message: '订单不存在' })
+      return
+    }
+    res.json({ code: 0, message: 'ok', data: order })
+  } catch (err) {
+    next(err)
+  }
 })

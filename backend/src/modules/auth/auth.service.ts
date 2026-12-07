@@ -1,4 +1,4 @@
-import type { AdminUser } from '@prisma/client'
+import type { AdminUser, User } from '@prisma/client'
 import { AppError } from '../../errors.js'
 import type { TokenPayload } from '../../middleware/auth.js'
 
@@ -32,5 +32,47 @@ export async function adminLogin(
     token: deps.sign({ sub: admin.id, role: 'ADMIN' }),
     adminId: admin.id,
     username: admin.username
+  }
+}
+
+export interface WechatLoginDeps {
+  exchangeCode: (code: string) => Promise<{ openid: string; unionid?: string }>
+  findUser: (openid: string) => Promise<User | null>
+  createUser: (input: { openid: string; unionid?: string }) => Promise<User>
+  sign: (payload: TokenPayload) => string
+}
+
+export async function wechatLogin(
+  input: { code: string },
+  deps: WechatLoginDeps
+): Promise<{ token: string; userInfo: { id: number; openid: string; nickname: string; avatar: string } }> {
+  if (!input.code) throw new AppError('E_WECHAT_CODE_INVALID', '登录码无效', 400)
+
+  let session: { openid: string; unionid?: string }
+  try {
+    session = await deps.exchangeCode(input.code)
+  } catch (err) {
+    if (err instanceof AppError) throw err
+    const detail = err as { code?: string; message?: string }
+    throw new AppError(detail.code || 'E_WECHAT_CODE_INVALID', detail.message || '登录码无效', 400)
+  }
+  if (!session || !session.openid) {
+    throw new AppError('E_WECHAT_CODE_INVALID', '登录码无效', 400)
+  }
+
+  let user = await deps.findUser(session.openid)
+  if (!user) {
+    user = await deps.createUser({ openid: session.openid, unionid: session.unionid })
+  }
+  if (user.status !== 'NORMAL') throw new AppError('E_USER_DISABLED', '账号已禁用', 403)
+
+  return {
+    token: deps.sign({ sub: user.id, role: 'USER' }),
+    userInfo: {
+      id: user.id,
+      openid: user.openid,
+      nickname: user.nickname || '家具用户',
+      avatar: user.avatar || ''
+    }
   }
 }

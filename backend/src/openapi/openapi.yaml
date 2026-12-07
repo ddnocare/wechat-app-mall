@@ -19,6 +19,27 @@ paths:
       responses:
         '200':
           description: ok
+  /api/v1/auth/wechat-login:
+    post:
+      summary: Wechat silent login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code: { type: string }
+      responses:
+        '200':
+          description: ok
+  /api/v1/auth/me:
+    get:
+      summary: Current user
+      responses:
+        '200':
+          description: ok
   /api/v1/config/mall:
     get:
       summary: Get mall config
@@ -50,6 +71,34 @@ paths:
   /api/v1/orders/demo:
     post:
       summary: Create demo order
+      responses:
+        '200':
+          description: ok
+  /api/v1/orders:
+    get:
+      summary: List current user orders
+      responses:
+        '200':
+          description: ok
+  /api/v1/orders/{id}:
+    get:
+      summary: Get order detail
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: ok
+  /api/v1/orders/{id}/cancel:
+    post:
+      summary: Cancel demo order
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
       responses:
         '200':
           description: ok
