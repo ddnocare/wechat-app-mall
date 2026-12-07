@@ -17,7 +17,14 @@ authRouter.post('/admin/auth/login', async (req, res, next) => {
         findAdmin: name => prisma.adminUser.findUnique({ where: { username: name } }),
         compare: (plain, hash) => bcrypt.compare(plain, hash),
         sign: payload => signToken(payload, '8h'),
-        now: () => new Date()
+        now: () => new Date(),
+        recordFailure: async (adminId, failedCount, now) => {
+          const lockedUntil = failedCount >= 5 ? new Date(now.getTime() + 15 * 60 * 1000) : null
+          await prisma.adminUser.update({ where: { id: adminId }, data: { failedCount, lockedUntil } })
+        },
+        resetFailures: async adminId => {
+          await prisma.adminUser.update({ where: { id: adminId }, data: { failedCount: 0, lockedUntil: null, lastLoginAt: new Date() } })
+        }
       }
     )
     res.json({ code: 0, message: 'ok', data: result })

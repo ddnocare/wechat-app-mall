@@ -1,0 +1,63 @@
+openapi: 3.0.3
+info:
+  title: Furniture Mall API
+  version: 1.0.0
+paths:
+  /api/v1/admin/auth/login:
+    post:
+      summary: Admin login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, password]
+              properties:
+                username: { type: string }
+                password: { type: string }
+      responses:
+        '200':
+          description: ok
+  /api/v1/config/mall:
+    get:
+      summary: Get mall config
+      responses:
+        '200':
+          description: ok
+  /api/v1/admin/categories:
+    get:
+      summary: List categories
+      responses:
+        '200':
+          description: ok
+    post:
+      summary: Create category
+      responses:
+        '200':
+          description: ok
+  /api/v1/admin/goods:
+    get:
+      summary: List goods
+      responses:
+        '200':
+          description: ok
+    post:
+      summary: Create goods
+      responses:
+        '200':
+          description: ok
+  /api/v1/orders/demo:
+    post:
+      summary: Create demo order
+      responses:
+        '200':
+          description: ok
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+security:
+  - bearerAuth: []
