@@ -40,3 +40,12 @@ export interface GoodsInput {
   extJson: string | null
   properties: PropertyInput[]
 }
+
+export interface Address {
+  name: string
+  phone: string
+  province: string
+  city: string
+  district: string
+  detail: string
+}

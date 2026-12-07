@@ -8,6 +8,14 @@ export interface TokenPayload {
   role: 'ADMIN' | 'USER'
 }
 
+declare global {
+  namespace Express {
+    interface Request {
+      user?: TokenPayload
+    }
+  }
+}
+
 export function signToken(payload: TokenPayload, expiresIn: string): string {
   return jwt.sign(payload, loadConfig().jwtSecret, { expiresIn: expiresIn as jwt.SignOptions['expiresIn'] })
 }

@@ -7,6 +7,8 @@ import { authRouter } from './modules/auth/auth.router.js'
 import { categoriesRouter } from './modules/categories/categories.router.js'
 import { goodsRouter } from './modules/goods/goods.router.js'
 import { uploadRouter } from './modules/upload/upload.router.js'
+import { ordersRouter } from './modules/orders/orders.router.js'
+import { configRouter } from './modules/config/config.router.js'
 
 export function createApp() {
   const app = express()
@@ -16,6 +18,8 @@ export function createApp() {
   app.use('/api/v1', categoriesRouter)
   app.use('/api/v1', goodsRouter)
   app.use('/api/v1', uploadRouter)
+  app.use('/api/v1', ordersRouter)
+  app.use('/api/v1', configRouter)
   app.use('/uploads', express.static(path.resolve(loadConfig().uploadDir)))
   app.use(errorHandler)
   return app
