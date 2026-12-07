@@ -1,8 +1,12 @@
+import path from 'node:path'
 import cors from 'cors'
 import express from 'express'
+import { loadConfig } from './config.js'
 import { errorHandler } from './middleware/error-handler.js'
 import { authRouter } from './modules/auth/auth.router.js'
 import { categoriesRouter } from './modules/categories/categories.router.js'
+import { goodsRouter } from './modules/goods/goods.router.js'
+import { uploadRouter } from './modules/upload/upload.router.js'
 
 export function createApp() {
   const app = express()
@@ -10,6 +14,9 @@ export function createApp() {
   app.use(express.json())
   app.use('/api/v1', authRouter)
   app.use('/api/v1', categoriesRouter)
+  app.use('/api/v1', goodsRouter)
+  app.use('/api/v1', uploadRouter)
+  app.use('/uploads', express.static(path.resolve(loadConfig().uploadDir)))
   app.use(errorHandler)
   return app
 }
