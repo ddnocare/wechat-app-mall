@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vue-tsc -b && vite build",
+    "build": "vue-tsc --noEmit && vite build",
     "test": "vitest run"
   },
   "dependencies": {
@@ -15,6 +15,7 @@
     "vue-router": "^4.5.0"
   },
   "devDependencies": {
+    "@types/node": "^22.13.9",
     "@vitejs/plugin-vue": "^5.2.1",
     "jsdom": "^26.0.0",
     "typescript": "^5.8.2",
