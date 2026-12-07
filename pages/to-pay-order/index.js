@@ -149,21 +149,11 @@ Page({
       }
     } else {
       //购物车下单
-      if (this.data.shopCarType == 0) {//自营购物车
-        var res = await WXAPI.shippingCarInfo(token)
-        shopList = res.data.shopList
-      } else if (this.data.shopCarType == 1) {//云货架购物车
-        var res = await WXAPI.jdvopCartInfoV2(token)
-        shopList = [{
-          id: 0,
-          name: '其他',
-          hasNoCoupons: true,
-          serviceDistance: 99999999
-        }]
-      }
+      var res = await WXAPI.shippingCarInfo(token)
+      shopList = res.data.shopList
       if (res.code == 0) {
         goodsList = res.data.items.filter(ele => {
-          return ele.selected
+          return ele.selected !== false
         })
         const shopIds = []
         goodsList.forEach(ele => {
@@ -214,7 +204,6 @@ Page({
       this.fetchShops()
     }
     this.initShippingAddress()
-    this.userAmount()
   },
 
   onLoad(e) {
@@ -239,17 +228,6 @@ Page({
     }
     this.setData(_data)
     this.getUserApiInfo()
-    this.cardMyList()
-  },
-  async userAmount() {
-    const res = await WXAPI.userAmount(wx.getStorageSync('token'))
-    const order_pay_user_balance = wx.getStorageSync('order_pay_user_balance')
-    if (res.code == 0) {
-      this.setData({
-        balance: order_pay_user_balance == '1' ? res.data.balance : 0,
-        userScore: res.data.score
-      })
-    }
   },
   getDistrictId: function (obj, aaa) {
     if (!obj) {
@@ -715,118 +693,22 @@ Page({
       this.data.goodsList.forEach(ele => {
         keyArrays.push(ele.key)
       })
-      if (this.data.shopCarType == 0) { //自营购物车
-        WXAPI.shippingCarInfoRemoveItem(loginToken, keyArrays.join())
-      } else if (this.data.shopCarType == 1) {//云货架购物车
-        WXAPI.jdvopCartRemoveV2(loginToken, keyArrays.join())
-      }
+      WXAPI.shippingCarInfoRemoveItem(loginToken, keyArrays.join())
     }
     this.processAfterCreateOrder(totalRes)
   },
-  async processAfterCreateOrder(res) {
-    this.setData({
-      btnLoading: false
-    })
-    if (res.data.status != 0) {
-      wx.redirectTo({
-        url: "/pages/order-list/index"
-      })
-      return
-    }
-    let orderId = ''
-    if (res.data.orderIds && res.data.orderIds.length > 0) {
-      orderId = res.data.orderIds.join()
-    } else {
-      orderId = res.data.id
-    }
-    // 直接弹出支付，取消支付的话，去订单列表
-    await this.userAmount()
-    const balance = this.data.balance
-    const userScore = this.data.userScore
-    if (userScore < res.data.score) {
-      wx.showModal({
-        title: '提示',
-        content: '您当前可用积分不足，请稍后前往订单管理进行支付',
-        showCancel: false,
-        success: res2 => {
-          wx.redirectTo({
-            url: "/pages/order-list/index"
-          })
-        }
-      })
-      return
-    }
-    if (balance || res.data.amountReal * 1 == 0) {
-      // 有余额
-      const money = (res.data.amountReal * 1 - balance * 1).toFixed(2)
-      if (money <= 0) {
-        // 余额足够
-        wx.showModal({
-          title: '请确认支付',
-          content: `您当前可用余额¥${balance}，使用余额支付¥${res.data.amountReal}？`,
-          confirmText: "确认支付",
-          cancelText: "暂不付款",
-          success: res2 => {
-            if (res2.confirm) {
-              // 使用余额支付
-              WXAPI.orderPay(wx.getStorageSync('token'), orderId).then(res3 => {
-                if (res3.code != 0) {
-                  wx.showToast({
-                    title: res3.msg,
-                    icon: 'none'
-                  })
-                  return
-                }
-                wx.redirectTo({
-                  url: "/pages/order-list/index"
-                })
-              })
-            } else {
-              wx.redirectTo({
-                url: "/pages/order-list/index"
-              })
-            }
-          }
-        })
-      } else {
-        // 余额不够
-        wx.showModal({
-          title: '请确认支付',
-          content: `您当前可用余额¥${balance}，仍需支付¥${money}`,
-          confirmText: "确认支付",
-          cancelText: "暂不付款",
-          success: res2 => {
-            if (res2.confirm) {
-              // 使用余额支付
-              this.setData({
-                orderId,
-                money,
-                paymentShow: true,
-                nextAction: {
-                  type: 0,
-                  id: orderId
-                }
-              })
-            } else {
-              wx.redirectTo({
-                url: "/pages/order-list/index"
-              })
-            }
-          }
-        })
+  processAfterCreateOrder(res) {
+    this.setData({ btnLoading: false })
+    wx.showToast({
+      title: '演示订单已创建',
+      icon: 'success',
+      duration: 1200,
+      success: () => {
+        setTimeout(() => {
+          wx.redirectTo({ url: '/pages/order-list/index' })
+        }, 1200)
       }
-    } else {
-      // 没余额
-      this.setData({
-        orderId,
-        money: res.data.amountReal,
-        paymentShow: true,
-        nextAction: {
-          type: 0,
-          id: orderId
-        }
-      })
-    }
+    })
   },
   async initShippingAddress() {
     const res = await WXAPI.defaultAddress(wx.getStorageSync('token'))
@@ -906,11 +788,15 @@ Page({
       // vop 商品必须快递
       isNeedLogistics = 1
     }
+    const total = goodsList.reduce((sum, item) => {
+      return sum + Number(item.price || 0) * Number(item.number || 1)
+    }, 0)
     this.setData({
       isNeedLogistics: isNeedLogistics,
-      goodsJsonStr: JSON.stringify(goodsJsonStr)
+      goodsJsonStr: JSON.stringify(goodsJsonStr),
+      allGoodsAndYunPrice: total,
+      yunPrice: 0
     });
-    this.createOrder();
   },
   addAddress: function () {
     wx.navigateTo({
