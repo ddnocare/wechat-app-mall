@@ -1,0 +1,113 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  openid    String   @unique
+  unionid   String?
+  nickname  String?
+  avatar    String?
+  status    String   @default("NORMAL")
+  createdAt DateTime @default(now())
+  orders    Order[]
+}
+
+model Category {
+  id        Int      @id @default(autoincrement())
+  parentId  Int?
+  name      String
+  level     Int
+  sort      Int      @default(0)
+  pic       String?
+  status    String   @default("OFF")
+  goods     Goods[]
+}
+
+model Goods {
+  id             Int            @id @default(autoincrement())
+  categoryId     Int
+  name           String
+  characteristic String?
+  pic            String?
+  picsJson       String         @default("[]")
+  price          Decimal        @db.Decimal(10, 2)
+  originalPrice  Decimal?       @db.Decimal(10, 2)
+  stock          Int            @default(0)
+  sales          Int            @default(0)
+  status         String         @default("DRAFT")
+  extJson        String?
+  category       Category       @relation(fields: [categoryId], references: [id])
+  properties     Property[]
+  orderItems     OrderItem[]
+}
+
+model Property {
+  id       Int              @id @default(autoincrement())
+  goodsId  Int
+  name     String
+  sort     Int              @default(0)
+  goods    Goods            @relation(fields: [goodsId], references: [id])
+  values   PropertyValue[]
+}
+
+model PropertyValue {
+  id         Int      @id @default(autoincrement())
+  propertyId Int
+  name       String
+  sort       Int      @default(0)
+  property   Property @relation(fields: [propertyId], references: [id])
+}
+
+model MallConfig {
+  key   String @id
+  value String
+}
+
+model Order {
+  id          Int         @id @default(autoincrement())
+  userId      Int
+  status      String      @default("CREATED")
+  amount      Decimal     @db.Decimal(10, 2)
+  addressJson String
+  remark      String?
+  createdAt   DateTime    @default(now())
+  user        User        @relation(fields: [userId], references: [id])
+  items       OrderItem[]
+}
+
+model OrderItem {
+  id                   Int     @id @default(autoincrement())
+  orderId              Int
+  goodsId              Int
+  propertySnapshotJson String
+  qty                  Int
+  price                Decimal @db.Decimal(10, 2)
+  order                Order   @relation(fields: [orderId], references: [id])
+  goods                Goods   @relation(fields: [goodsId], references: [id])
+}
+
+model AdminUser {
+  id           Int       @id @default(autoincrement())
+  username     String    @unique
+  passwordHash String
+  status       String    @default("NORMAL")
+  failedCount  Int       @default(0)
+  lockedUntil  DateTime?
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+}
+
+model AuditLog {
+  id         Int      @id @default(autoincrement())
+  actorType  String
+  actorId    Int
+  action     String
+  target     String
+  createdAt  DateTime @default(now())
+}
