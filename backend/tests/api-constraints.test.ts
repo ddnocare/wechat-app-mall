@@ -1,0 +1,106 @@
+import fs from 'node:fs'
+import request from 'supertest'
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
+
+vi.hoisted(() => {
+  process.env.JWT_SECRET = 'integration-test-secret'
+  process.env.UPLOAD_DIR = './tmp-test-uploads'
+})
+
+vi.mock('../src/prisma.js', () => ({
+  prisma: {
+    $transaction: vi.fn(),
+    category: { findMany: vi.fn(), create: vi.fn(), update: vi.fn(), count: vi.fn(), delete: vi.fn() },
+    goods: { findUnique: vi.fn(), findMany: vi.fn(), findFirst: vi.fn(), count: vi.fn(), create: vi.fn(), update: vi.fn(), delete: vi.fn() },
+    mallConfig: { findMany: vi.fn(), upsert: vi.fn() },
+    adminUser: { findUnique: vi.fn(), findMany: vi.fn(), create: vi.fn(), update: vi.fn() },
+    user: { findUnique: vi.fn(), create: vi.fn() },
+    order: { findMany: vi.fn(), findUnique: vi.fn(), findFirst: vi.fn(), create: vi.fn(), update: vi.fn() },
+    orderItem: { count: vi.fn() },
+    propertyValue: { findFirst: vi.fn() },
+    auditLog: { create: vi.fn(), findMany: vi.fn(), count: vi.fn() }
+  }
+}))
+
+import { createApp } from '../src/app.js'
+import { signToken } from '../src/middleware/auth.js'
+import { prisma } from '../src/prisma.js'
+
+const app = createApp()
+const db = prisma as any
+const adminToken = signToken({ sub: 1, role: 'ADMIN' }, '1h')
+const userToken = signToken({ sub: 7, role: 'USER' }, '1h')
+
+afterAll(() => {
+  fs.rmSync('./tmp-test-uploads', { recursive: true, force: true })
+})
+
+describe('api constraints', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    db.adminUser.findUnique.mockResolvedValue({ id: 1, status: 'NORMAL' })
+    db.$transaction.mockImplementation(async (callback: any) => callback(db))
+    db.category.count.mockResolvedValue(0)
+    db.category.delete.mockResolvedValue({ id: 1 })
+    db.goods.count.mockResolvedValue(2)
+    db.goods.delete.mockResolvedValue({ id: 1 })
+    db.orderItem.count.mockResolvedValue(3)
+    db.goods.update.mockResolvedValue({})
+    db.order.update.mockResolvedValue({})
+  })
+
+  it('rejects non-image uploads', async () => {
+    const res = await request(app)
+      .post('/api/v1/admin/upload')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .attach('file', Buffer.from('hello'), { filename: 'note.txt', contentType: 'text/plain' })
+    expect(res.status).toBe(400)
+    expect(res.body.code).toBe('E_UPLOAD_FAILED')
+  })
+
+  it('sanitizes uploaded filenames', async () => {
+    const res = await request(app)
+      .post('/api/v1/admin/upload')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .attach('file', Buffer.from('png'), { filename: '../../evil.png', contentType: 'image/png' })
+    expect(res.status).toBe(200)
+    expect(res.body.data.url).not.toContain('..')
+  })
+
+  it('returns the goods count when deleting a category in use', async () => {
+    const res = await request(app)
+      .delete('/api/v1/admin/categories/1')
+      .set('Authorization', `Bearer ${adminToken}`)
+    expect(res.status).toBe(400)
+    expect(res.body.code).toBe('E_CATEGORY_IN_USE')
+    expect(res.body.details).toEqual({ goodsCount: 2 })
+  })
+
+  it('returns the order count when deleting goods in use', async () => {
+    const res = await request(app)
+      .delete('/api/v1/admin/goods/1')
+      .set('Authorization', `Bearer ${adminToken}`)
+    expect(res.status).toBe(400)
+    expect(res.body.code).toBe('E_GOODS_IN_USE')
+    expect(res.body.details).toEqual({ orderCount: 3 })
+  })
+
+  it('rolls back stock and sales inside a transaction when cancelling an order', async () => {
+    db.order.findUnique.mockResolvedValue({
+      id: 1,
+      userId: 7,
+      status: 'CREATED',
+      items: [{ goodsId: 10, qty: 2 }, { goodsId: 11, qty: 1 }]
+    })
+
+    const res = await request(app)
+      .post('/api/v1/orders/1/cancel')
+      .set('Authorization', `Bearer ${userToken}`)
+
+    expect(res.status).toBe(200)
+    expect(db.$transaction).toHaveBeenCalledTimes(1)
+    expect(db.order.update).toHaveBeenCalledWith({ where: { id: 1 }, data: { status: 'CANCELLED' } })
+    expect(db.goods.update).toHaveBeenCalledWith({ where: { id: 10 }, data: { stock: { increment: 2 } } })
+    expect(db.goods.update).toHaveBeenCalledWith({ where: { id: 11 }, data: { sales: { decrement: 1 } } })
+  })
+})

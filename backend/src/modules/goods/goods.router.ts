@@ -70,27 +70,26 @@ const service = createGoodsService({
   remove: id => prisma.goods.delete({ where: { id } }).then(g => g.id)
 })
 
-goodsRouter.use(requireAdmin)
-goodsRouter.get('/admin/goods', async (_req, res) => {
+goodsRouter.get('/admin/goods', requireAdmin, async (_req, res) => {
   res.json({ code: 0, message: 'ok', data: await service.list() })
 })
-goodsRouter.post('/admin/goods', async (req, res, next) => {
+goodsRouter.post('/admin/goods', requireAdmin, async (req, res, next) => {
   try {
     res.json({ code: 0, message: 'ok', data: await service.create(goodsSchema.parse(req.body)) })
   } catch (err) { next(err) }
 })
-goodsRouter.put('/admin/goods/:id', async (req, res, next) => {
+goodsRouter.put('/admin/goods/:id', requireAdmin, async (req, res, next) => {
   try {
     res.json({ code: 0, message: 'ok', data: await service.update(Number(req.params.id), goodsSchema.parse(req.body)) })
   } catch (err) { next(err) }
 })
-goodsRouter.put('/admin/goods/:id/status', async (req, res, next) => {
+goodsRouter.put('/admin/goods/:id/status', requireAdmin, async (req, res, next) => {
   try {
     const status = z.enum(['DRAFT', 'ON', 'OFF']).parse(req.body.status)
     res.json({ code: 0, message: 'ok', data: await service.setStatus(Number(req.params.id), status) })
   } catch (err) { next(err) }
 })
-goodsRouter.delete('/admin/goods/:id', async (req, res, next) => {
+goodsRouter.delete('/admin/goods/:id', requireAdmin, async (req, res, next) => {
   try {
     res.json({ code: 0, message: 'ok', data: { id: await service.remove(Number(req.params.id)) } })
   } catch (err) { next(err) }

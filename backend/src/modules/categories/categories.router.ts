@@ -24,23 +24,22 @@ const service = createCategoryService({
   remove: id => prisma.category.delete({ where: { id } }).then(c => c.id)
 })
 
-categoriesRouter.use(requireAdmin)
-categoriesRouter.get('/admin/categories', async (_req, res) => {
+categoriesRouter.get('/admin/categories', requireAdmin, async (_req, res) => {
   res.json({ code: 0, message: 'ok', data: await service.list() })
 })
-categoriesRouter.post('/admin/categories', async (req, res, next) => {
+categoriesRouter.post('/admin/categories', requireAdmin, async (req, res, next) => {
   try {
     const input = scheme.parse(req.body)
     res.json({ code: 0, message: 'ok', data: await service.create(input) })
   } catch (err) { next(err) }
 })
-categoriesRouter.put('/admin/categories/:id', async (req, res, next) => {
+categoriesRouter.put('/admin/categories/:id', requireAdmin, async (req, res, next) => {
   try {
     const input = scheme.parse(req.body)
     res.json({ code: 0, message: 'ok', data: await service.update(Number(req.params.id), input) })
   } catch (err) { next(err) }
 })
-categoriesRouter.delete('/admin/categories/:id', async (req, res, next) => {
+categoriesRouter.delete('/admin/categories/:id', requireAdmin, async (req, res, next) => {
   try {
     res.json({ code: 0, message: 'ok', data: { id: await service.remove(Number(req.params.id)) } })
   } catch (err) { next(err) }

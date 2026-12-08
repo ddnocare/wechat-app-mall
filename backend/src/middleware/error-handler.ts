@@ -3,7 +3,7 @@ import { AppError } from '../errors.js'
 
 export function errorHandler(err: unknown, _req: Request, res: Response, _next: NextFunction): void {
   if (err instanceof AppError) {
-    res.status(err.status).json({ code: err.code, message: err.message, data: null })
+    res.status(err.status).json({ code: err.code, message: err.message, data: null, ...(err.details ? { details: err.details } : {}) })
     return
   }
   console.error(err)

@@ -23,29 +23,33 @@ const orderSchema = z.object({
   remark: z.string().default('')
 })
 
-const service = createOrderService({
-  getGoods: id => prisma.goods.findUnique({ where: { id } }),
-  getPropertyValue: (id, goodsId) => prisma.propertyValue.findFirst({
-    where: { id, property: { goodsId } },
-    include: { property: true }
-  }),
-  createOrder: (data: any) => prisma.order.create({
-    data: {
-      userId: data.userId,
-      status: data.status,
-      amount: data.amount,
-      addressJson: data.addressJson,
-      remark: data.remark,
-      items: { create: data.items }
-    }
-  }),
-  getOrder: id => prisma.order.findUnique({ where: { id }, include: { items: true } }),
-  updateOrder: (id: number, data: any) => prisma.order.update({ where: { id }, data }),
-  reduceStock: (goodsId, qty) => prisma.goods.update({ where: { id: goodsId }, data: { stock: { decrement: qty } } }),
-  increaseSales: (goodsId, qty) => prisma.goods.update({ where: { id: goodsId }, data: { sales: { increment: qty } } }),
-  addStock: (goodsId, qty) => prisma.goods.update({ where: { id: goodsId }, data: { stock: { increment: qty } } }),
-  reduceSales: (goodsId, qty) => prisma.goods.update({ where: { id: goodsId }, data: { sales: { decrement: qty } } })
-})
+function buildService(client: any = prisma) {
+  return createOrderService({
+    getGoods: id => client.goods.findUnique({ where: { id } }),
+    getPropertyValue: (id, goodsId) => client.propertyValue.findFirst({
+      where: { id, property: { goodsId } },
+      include: { property: true }
+    }),
+    createOrder: (data: any) => client.order.create({
+      data: {
+        userId: data.userId,
+        status: data.status,
+        amount: data.amount,
+        addressJson: data.addressJson,
+        remark: data.remark,
+        items: { create: data.items }
+      }
+    }),
+    getOrder: id => client.order.findUnique({ where: { id }, include: { items: true } }),
+    updateOrder: (id: number, data: any) => client.order.update({ where: { id }, data }),
+    reduceStock: (goodsId, qty) => client.goods.update({ where: { id: goodsId }, data: { stock: { decrement: qty } } }),
+    increaseSales: (goodsId, qty) => client.goods.update({ where: { id: goodsId }, data: { sales: { increment: qty } } }),
+    addStock: (goodsId, qty) => client.goods.update({ where: { id: goodsId }, data: { stock: { increment: qty } } }),
+    reduceSales: (goodsId, qty) => client.goods.update({ where: { id: goodsId }, data: { sales: { decrement: qty } } })
+  })
+}
+
+const service = buildService()
 
 ordersRouter.use(requireAuth)
 ordersRouter.post('/orders/demo', async (req, res, next) => {
@@ -57,7 +61,7 @@ ordersRouter.post('/orders/demo', async (req, res, next) => {
 })
 ordersRouter.post('/orders/:id/cancel', async (req, res, next) => {
   try {
-    const data = await service.cancel(Number(req.params.id), req.user!.sub)
+    const data = await prisma.$transaction(tx => buildService(tx).cancel(Number(req.params.id), req.user!.sub))
     res.json({ code: 0, message: 'ok', data })
   } catch (err) { next(err) }
 })

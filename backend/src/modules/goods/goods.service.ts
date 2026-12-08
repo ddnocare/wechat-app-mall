@@ -23,7 +23,7 @@ export function createGoodsService(repo: GoodsRepo) {
     setStatus: (id: number, status: GoodsInput['status']) => repo.setStatus(id, status),
     async remove(id: number) {
       const count = await repo.countOrders(id)
-      if (count > 0) throw new AppError('E_GOODS_IN_USE', `该商品有 ${count} 个关联订单，无法删除`, 400)
+      if (count > 0) throw new AppError('E_GOODS_IN_USE', `该商品有 ${count} 个关联订单，无法删除`, 400, { orderCount: count })
       return repo.remove(id)
     }
   }

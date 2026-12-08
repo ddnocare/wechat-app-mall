@@ -16,11 +16,10 @@ const service = createAdminUserService({
   hash: plain => bcrypt.hash(plain, 10)
 })
 
-adminUsersRouter.use(requireAdmin)
-adminUsersRouter.get('/admin/admin-users', async (_req, res) => {
+adminUsersRouter.get('/admin/admin-users', requireAdmin, async (_req, res) => {
   res.json({ code: 0, message: 'ok', data: await service.list() })
 })
-adminUsersRouter.post('/admin/admin-users', async (req, res, next) => {
+adminUsersRouter.post('/admin/admin-users', requireAdmin, async (req, res, next) => {
   try {
     const input = z.object({ username: z.string().min(3), password: z.string().min(8) }).parse(req.body)
     const created = await service.create(input.username, input.password)
@@ -28,7 +27,7 @@ adminUsersRouter.post('/admin/admin-users', async (req, res, next) => {
     res.json({ code: 0, message: 'ok', data: created })
   } catch (err) { next(err) }
 })
-adminUsersRouter.put('/admin/admin-users/:id/status', async (req, res, next) => {
+adminUsersRouter.put('/admin/admin-users/:id/status', requireAdmin, async (req, res, next) => {
   try {
     const status = z.enum(['NORMAL', 'DISABLED']).parse(req.body.status)
     const data = await service.setStatus(req.user!.sub, Number(req.params.id), status)
