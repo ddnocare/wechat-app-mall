@@ -23,18 +23,27 @@ export function createOrderService(repo: OrderRepo) {
         remark: string
       }
     ) {
-      const snapshots: Array<{ goodsId: number; qty: number; price: number; propertySnapshotJson: string }> = []
-      let amount = 0
+      const validated: Array<{
+        item: { goodsId: number; qty: number; propertyValueIds: number[] }
+        goods: any
+        props: Array<{ name: string; value: string }>
+      }> = []
       for (const item of input.items) {
         const goods = await repo.getGoods(item.goodsId)
         if (!goods || goods.status !== 'ON') throw new AppError('E_GOODS_OFFLINE', '部分商品已下架，请刷新购物车', 400)
         if (goods.stock < item.qty) throw new AppError('E_STOCK_INSUFFICIENT', '库存不足，请调整数量', 400)
-        const props = []
+        const props: Array<{ name: string; value: string }> = []
         for (const valueId of item.propertyValueIds) {
           const value = await repo.getPropertyValue(valueId, item.goodsId)
           if (!value) throw new AppError('E_PROPERTY_MISMATCH', '商品规格已变化，请重新选择', 400)
           props.push({ name: value.property.name, value: value.name })
         }
+        validated.push({ item, goods, props })
+      }
+
+      const snapshots: Array<{ goodsId: number; qty: number; price: number; propertySnapshotJson: string }> = []
+      let amount = 0
+      for (const { item, goods, props } of validated) {
         const price = Number(goods.price)
         amount += price * item.qty
         snapshots.push({ goodsId: item.goodsId, qty: item.qty, price, propertySnapshotJson: JSON.stringify(props) })

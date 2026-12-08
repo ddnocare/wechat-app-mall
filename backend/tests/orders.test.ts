@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { createOrderService } from '../src/modules/orders/orders.service'
 
 const repo = {
@@ -34,5 +34,37 @@ describe('order service', () => {
 
   it('cancels only CREATED orders', async () => {
     await expect(createOrderService({ ...repo, getOrder: async () => ({ id: 1, userId: 2, status: 'CREATED' as const, amount: 100, items: [] }) }).cancel(1, 1)).rejects.toMatchObject({ code: 'E_ORDER_NOT_CANCELLABLE' })
+  })
+
+  it('does not partially reduce stock when a later item is short', async () => {
+    const reduceStock = vi.fn(async () => ({}))
+    const increaseSales = vi.fn(async () => ({}))
+    const createOrder = vi.fn(async (data: any) => ({ id: 1, ...data }))
+    const service = createOrderService({
+      ...repo,
+      getGoods: async (id: number) => ({
+        id,
+        price: 100,
+        stock: id === 1 ? 5 : 0,
+        status: 'ON',
+        name: id === 1 ? '沙发' : '餐桌'
+      }),
+      reduceStock,
+      increaseSales,
+      createOrder
+    })
+
+    await expect(service.create(1, {
+      items: [
+        { goodsId: 1, qty: 2, propertyValueIds: [] },
+        { goodsId: 2, qty: 1, propertyValueIds: [] }
+      ],
+      address: {} as any,
+      remark: ''
+    })).rejects.toMatchObject({ code: 'E_STOCK_INSUFFICIENT' })
+
+    expect(reduceStock).not.toHaveBeenCalled()
+    expect(increaseSales).not.toHaveBeenCalled()
+    expect(createOrder).not.toHaveBeenCalled()
   })
 })
