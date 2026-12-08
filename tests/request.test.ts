@@ -28,6 +28,14 @@ describe('request', () => {
     })
   })
 
+  it('maps transport failures to E_NETWORK', async () => {
+    wx.request = vi.fn(({ fail }) => fail({ errMsg: 'request:fail' }))
+    await expect(request('/goods')).rejects.toMatchObject({
+      code: 'E_NETWORK',
+      message: '网络异常，请稍后重试'
+    })
+  })
+
   it('clears credentials and redirects when token expires', async () => {
     wx.request = vi.fn(({ success }) => success({ data: { code: 'E_TOKEN_EXPIRED', message: '登录已过期' } }))
     await expect(request('/orders', { needAuth: true })).rejects.toMatchObject({ code: 'E_TOKEN_EXPIRED' })

@@ -626,16 +626,7 @@ Page({
     }
     const token = wx.getStorageSync('token')
     const goodsId = this.data.goodsDetail.basicInfo.id
-    const sku = []
-    if (this.data.goodsDetail.properties) {
-      this.data.goodsDetail.properties.forEach(p => {
-        sku.push({
-          optionId: p.id,
-          optionValueId: p.optionValueId
-        })
-      })
-    }
-    const res = await WXAPI.shippingCarInfoAddItem(token, goodsId, this.data.buyNumber, sku, goodsAddition)
+    const res = await WXAPI.shippingCarInfoAddItem(token, goodsId, this.data.buyNumber, this.data.propertyChildIds, goodsAddition)
     if (res.code != 0) {
       wx.showToast({
         title: res.msg,

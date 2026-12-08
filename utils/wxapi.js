@@ -30,20 +30,30 @@ function parseJson(value, fallback) {
   try { return JSON.parse(value) } catch (err) { return fallback }
 }
 
+function parsePropertyChildIds(value) {
+  return String(value || '')
+    .split(',')
+    .map(pair => pair.split(':')[1])
+    .map(Number)
+    .filter(Boolean)
+}
+
 function propertyValueIdsOf(item) {
+  if (typeof item === 'string') return parsePropertyChildIds(item)
+  if (Array.isArray(item)) {
+    return item
+      .map(entry => typeof entry === 'object' && entry !== null
+        ? Number(entry.optionValueId || entry.valueId || entry.id)
+        : Number(entry))
+      .filter(Boolean)
+  }
   if (Array.isArray(item.propertyValueIds)) {
     return item.propertyValueIds.map(Number).filter(Boolean)
   }
   if (Array.isArray(item.sku)) {
     return item.sku.map(entry => Number(entry.optionValueId || entry.valueId || entry.id)).filter(Boolean)
   }
-  if (item.propertyChildIds) {
-    return String(item.propertyChildIds)
-      .split(',')
-      .map(pair => pair.split(':')[1])
-      .map(Number)
-      .filter(Boolean)
-  }
+  if (item.propertyChildIds) return parsePropertyChildIds(item.propertyChildIds)
   return []
 }
 
@@ -278,7 +288,8 @@ const WXAPI = {
     try {
       const detail = await request(`/goods/${goodsId}`)
       const items = cart()
-      const key = cartKey(goodsId, propertyValueIds)
+      const ids = propertyValueIdsOf(propertyValueIds)
+      const key = cartKey(goodsId, ids)
       const existing = items.find(item => item.key === key)
       if (existing) existing.number += Number(number)
       else items.push({
@@ -289,7 +300,8 @@ const WXAPI = {
         pic: detail.pic,
         characteristic: detail.characteristic,
         price: detail.price,
-        propertyValueIds,
+        propertyValueIds: ids,
+        propertyChildIds: ids.map((id, index) => `${index + 1}:${id}`).join(','),
         selected: true
       })
       saveCart(items)

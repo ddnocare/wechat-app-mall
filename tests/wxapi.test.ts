@@ -52,4 +52,39 @@ describe('wxapi compatibility', () => {
     expect(wx.request).not.toHaveBeenCalled()
     expect(wx.reLaunch).toHaveBeenCalledWith({ url: '/pages/login/index' })
   })
+
+  it('normalizes propertyChildIds strings when adding to the cart', async () => {
+    const store: Record<string, any> = {}
+    wx.getStorageSync = vi.fn(key => key === 'token' ? 'token' : (store[key] ?? ''))
+    wx.setStorageSync = vi.fn((key, value) => { store[key] = value })
+    wx.request = vi.fn(({ success }) => success({
+      data: { code: 0, data: { id: 1, name: '沙发', pic: '/a.png', price: 1299 } }
+    }))
+
+    await WXAPI.shippingCarInfoAddItem('token', 1, 2, '1:2,2:5')
+    const info = await WXAPI.shippingCarInfo()
+
+    expect(info.data.items[0]).toMatchObject({
+      key: '1-2_5',
+      propertyValueIds: [2, 5],
+      propertyChildIds: '1:2,2:5'
+    })
+  })
+
+  it('normalizes propertyChildIds strings when submitting an order', async () => {
+    const store: Record<string, any> = {}
+    wx.getStorageSync = vi.fn(key => key === 'token' ? 'token' : (store[key] ?? ''))
+    wx.setStorageSync = vi.fn((key, value) => { store[key] = value })
+    let captured: any
+    wx.request = vi.fn(options => {
+      captured = options
+      options.success({ data: { code: 0, data: { orderId: 1, amount: 1299 } } })
+    })
+
+    await WXAPI.orderCreate('token', JSON.stringify([
+      { goodsId: 1, number: 1, propertyChildIds: '1:2' }
+    ]))
+
+    expect(captured.data.items[0].propertyValueIds).toEqual([2])
+  })
 })
