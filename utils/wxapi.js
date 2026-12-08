@@ -3,6 +3,7 @@ const { getErrorMessage } = require('./errors.js')
 
 const ok = data => ({ code: 0, msg: 'ok', data })
 const fail = err => ({ code: err.code || 'E_INTERNAL', msg: getErrorMessage(err.code, err.message), data: null })
+const priceCache = {}
 
 function cart() {
   return wx.getStorageSync('cart') || []
@@ -164,14 +165,67 @@ const WXAPI = {
   async goodsDetailV2({ id }) {
     try {
       const data = await request(`/goods/${id}`)
+      const price = Number(data.price)
+      priceCache[data.id] = { price, originalPrice: Number(data.originalPrice || 0) }
+
+      const properties = (data.properties || []).map((p, index) => ({
+        id: index + 1,
+        name: p.name,
+        optionValueId: null,
+        childsCurGoods: (p.values || []).map((v, valueIndex) => ({
+          id: valueIndex + 1,
+          name: v.name,
+          active: false,
+          hidden: false
+        }))
+      }))
+
+      let combinations = [[]]
+      properties.forEach(property => {
+        combinations = combinations.reduce((result, prefix) => {
+          property.childsCurGoods.forEach(child => result.push([...prefix, child.id]))
+          return result
+        }, [])
+      })
+      const skuList = combinations.length && combinations[0].length
+        ? combinations.map(ids => ({
+          propertyChildIds: ids.map((valueId, index) => `${index + 1}:${valueId}`).join(','),
+          price,
+          originalPrice: Number(data.originalPrice || 0),
+          store: data.stock
+        }))
+        : []
+
+      const parsedPics = parseJson(data.picsJson, []) || []
+      const pics = parsedPics
+        .map(item => typeof item === 'string' ? { pic: item } : item)
+        .filter(item => item && item.pic)
+      if (pics.length === 0 && data.pic) pics.push({ pic: data.pic })
+
       return ok({
         ...data,
-        minPrice: data.price,
-        properties: (data.properties || []).map((p, index) => ({
-          id: index + 1,
-          name: p.name,
-          childs: (p.values || []).map((v, valueIndex) => ({ id: valueIndex + 1, name: v.name }))
-        })),
+        basicInfo: {
+          ...data,
+          id: data.id,
+          name: data.name,
+          pic: data.pic,
+          characteristic: data.characteristic,
+          minPrice: price,
+          price,
+          originalPrice: Number(data.originalPrice || 0),
+          minScore: 0,
+          stores: data.stock,
+          minBuyNumber: 1,
+          pingtuan: false,
+          pingtuanPrice: price,
+          shopId: null,
+          videoId: null
+        },
+        minPrice: price,
+        properties,
+        skuList,
+        pics,
+        subPics: [],
         hasAddition: false,
         goodsAddition: [],
         reputation: []
@@ -179,9 +233,32 @@ const WXAPI = {
     } catch (err) { return fail(err) }
   },
 
+  async goodsPriceV2({ goodsId, propertyChildIds }) {
+    const cached = priceCache[goodsId]
+    if (cached) return ok({ ...cached, score: 0 })
+    try {
+      const data = await request(`/goods/${goodsId}`)
+      return ok({ price: Number(data.price), originalPrice: Number(data.originalPrice || 0), score: 0 })
+    } catch (err) { return fail(err) }
+  },
+
   async goodsAddition() { return ok([]) },
   async goodsFavCheck() { return ok(false) },
   async goodsReputationV2() { return ok({ result: [], total: 0 }) },
+  async goodsFavPut() { return ok({}) },
+  async goodsFavDelete() { return ok({}) },
+  async kanjiaSet() { return ok([]) },
+  async kanjiaDetail() { return ok({}) },
+  async kanjiaHelpDetail() { return ok({}) },
+  async kanjiaJoin() { return ok({}) },
+  async kanjiaHelp() { return ok({}) },
+  async pingtuanSet() { return ok({}) },
+  async pingtuanOpen() { return ok({}) },
+  async pingtuanList() { return ok({ result: [] }) },
+  async shopSubdetail() { return ok({}) },
+  async videoDetail() { return ok({}) },
+  async goodsOutofstockRegistration() { return ok({}) },
+  async goodsDynamicV2() { return ok({ result: [] }) },
 
   async shippingCarInfo() {
     const items = cart().map(item => ({ ...item, shopId: item.shopId ?? 0, selected: item.selected !== false }))

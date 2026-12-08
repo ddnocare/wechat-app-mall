@@ -221,6 +221,17 @@ Page({
       id: goodsId,
       token: token ? token : ''
     })
+    if (goodsDetailRes.code != 0) {
+      wx.showModal({
+        title: '提示',
+        content: goodsDetailRes.msg || '商品已下架',
+        showCancel: false,
+        success() {
+          wx.navigateBack({ delta: 1 })
+        }
+      })
+      return
+    }
     const goodsKanjiaSetRes = await WXAPI.kanjiaSet(goodsId)
     if (goodsDetailRes.code == 0) {
       if (!goodsDetailRes.data.pics || goodsDetailRes.data.pics.length == 0) {
