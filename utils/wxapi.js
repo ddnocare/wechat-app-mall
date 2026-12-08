@@ -241,6 +241,10 @@ const WXAPI = {
   },
 
   async orderCreate(token, goodsJsonStr, address, remark = '') {
+    if (!wx.getStorageSync('token')) {
+      if (wx.reLaunch) wx.reLaunch({ url: '/pages/login/index' })
+      return fail({ code: 'E_UNAUTHORIZED', message: '请先登录' })
+    }
     try {
       const payload = (goodsJsonStr && typeof goodsJsonStr === 'object') ? goodsJsonStr : {}
       const items = normalizeItems(payload, goodsJsonStr)

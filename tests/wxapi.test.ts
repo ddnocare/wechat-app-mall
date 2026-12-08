@@ -10,6 +10,8 @@ describe('wxapi compatibility', () => {
     globalThis.wx = {
       getStorageSync: vi.fn(key => store[key] ?? ''),
       setStorageSync: vi.fn((key, value) => { store[key] = value }),
+      removeStorageSync: vi.fn(),
+      reLaunch: vi.fn(),
       request: vi.fn()
     } as any
   })
@@ -42,5 +44,12 @@ describe('wxapi compatibility', () => {
       code: 'E_STOCK_INSUFFICIENT',
       msg: '库存不足，请调整数量'
     })
+  })
+
+  it('blocks checkout without a token and redirects to login', async () => {
+    const res = await WXAPI.orderCreate('', [{ goodsId: 1, number: 1 }])
+    expect(res).toMatchObject({ code: 'E_UNAUTHORIZED', msg: '请先登录' })
+    expect(wx.request).not.toHaveBeenCalled()
+    expect(wx.reLaunch).toHaveBeenCalledWith({ url: '/pages/login/index' })
   })
 })
