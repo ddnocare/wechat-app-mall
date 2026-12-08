@@ -22,7 +22,10 @@ describe('request', () => {
 
   it('rejects business errors with code', async () => {
     wx.request = vi.fn(({ success }) => success({ data: { code: 'E_GOODS_OFFLINE', message: '商品已下架' } }))
-    await expect(request('/goods/1')).rejects.toMatchObject({ code: 'E_GOODS_OFFLINE' })
+    await expect(request('/goods/1')).rejects.toMatchObject({
+      code: 'E_GOODS_OFFLINE',
+      message: '商品已下架'
+    })
   })
 
   it('clears credentials and redirects when token expires', async () => {

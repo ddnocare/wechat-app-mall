@@ -32,4 +32,15 @@ describe('wxapi compatibility', () => {
     const info = await WXAPI.shippingCarInfo('token')
     expect(info.data.items[0]).toMatchObject({ goodsId: 1, number: 2 })
   })
+
+  it('exposes stable copy for business errors', async () => {
+    wx.request = vi.fn(({ success }) => success({
+      data: { code: 'E_STOCK_INSUFFICIENT', message: 'raw backend message' }
+    }))
+    const res = await WXAPI.goodsDetailV2({ id: 1 })
+    expect(res).toMatchObject({
+      code: 'E_STOCK_INSUFFICIENT',
+      msg: '库存不足，请调整数量'
+    })
+  })
 })

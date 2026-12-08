@@ -1,4 +1,5 @@
 const CONFIG = require('../config.js')
+const { getErrorMessage } = require('./errors.js')
 
 function handleUnauthorized() {
   ;['token', 'uid', 'openid'].forEach(key => wx.removeStorageSync(key))
@@ -20,11 +21,12 @@ function request(path, options = {}) {
       success(res) {
         const body = res.data || {}
         if (body.code === 0) return resolve(body.data)
-        if (body.code === 'E_TOKEN_EXPIRED' || body.code === 'E_UNAUTHORIZED' || res.statusCode === 401) {
+        const originalCode = body.code
+        if (originalCode === 'E_TOKEN_EXPIRED' || originalCode === 'E_UNAUTHORIZED' || res.statusCode === 401) {
           handleUnauthorized()
           body.code = 'E_TOKEN_EXPIRED'
         }
-        const err = new Error(body.message || '请求失败')
+        const err = new Error(getErrorMessage(originalCode, body.message))
         err.code = body.code
         err.response = body
         reject(err)

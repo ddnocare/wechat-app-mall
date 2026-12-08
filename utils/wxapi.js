@@ -1,7 +1,8 @@
 const { request } = require('./request')
+const { getErrorMessage } = require('./errors.js')
 
 const ok = data => ({ code: 0, msg: 'ok', data })
-const fail = err => ({ code: err.code || 'E_INTERNAL', msg: err.message || '请求失败', data: null })
+const fail = err => ({ code: err.code || 'E_INTERNAL', msg: getErrorMessage(err.code, err.message), data: null })
 
 function cart() {
   return wx.getStorageSync('cart') || []
