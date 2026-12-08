@@ -49,13 +49,11 @@ function buildService(client: any = prisma) {
   })
 }
 
-const service = buildService()
-
 ordersRouter.use(requireAuth)
 ordersRouter.post('/orders/demo', async (req, res, next) => {
   try {
     const input = orderSchema.parse(req.body)
-    const order = await service.create(req.user!.sub, input)
+    const order = await prisma.$transaction(tx => buildService(tx).create(req.user!.sub, input))
     res.json({ code: 0, message: 'ok', data: { orderId: order.id, status: order.status, amount: order.amount } })
   } catch (err) { next(err) }
 })

@@ -51,6 +51,8 @@ describe('api constraints', () => {
     db.auditLog.count.mockResolvedValue(0)
     db.orderItem.count.mockResolvedValue(3)
     db.goods.update.mockResolvedValue({})
+    db.goods.findUnique.mockResolvedValue({ id: 1, price: 100, stock: 5, status: 'ON', name: '沙发' })
+    db.order.create.mockResolvedValue({ id: 1, status: 'CREATED', amount: 100 })
     db.order.update.mockResolvedValue({})
   })
 
@@ -135,5 +137,19 @@ describe('api constraints', () => {
     expect(db.auditLog.create).toHaveBeenCalledWith({
       data: { actorType: 'ADMIN', actorId: 1, action: 'admin_user.create', target: 'manager' }
     })
+  })
+
+  it('creates demo orders inside a transaction', async () => {
+    const res = await request(app)
+      .post('/api/v1/orders/demo')
+      .set('Authorization', `Bearer ${userToken}`)
+      .send({
+        items: [{ goodsId: 1, qty: 1, propertyValueIds: [] }],
+        address: { name: '张三', phone: '13800000000', province: '北京', city: '北京', district: '朝阳', detail: '测试地址' },
+        remark: ''
+      })
+
+    expect(res.status).toBe(200)
+    expect(db.$transaction).toHaveBeenCalledTimes(1)
   })
 })
