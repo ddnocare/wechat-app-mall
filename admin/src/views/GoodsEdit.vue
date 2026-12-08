@@ -4,6 +4,10 @@
     <el-form-item label="分类ID"><el-input-number v-model="form.categoryId" :min="1" /></el-form-item>
     <el-form-item label="名称"><el-input v-model="form.name" /></el-form-item>
     <el-form-item label="卖点"><el-input v-model="form.characteristic" /></el-form-item>
+    <el-form-item label="主图">
+      <input type="file" accept="image/jpeg,image/png,image/webp" @change="uploadPic" />
+      <el-image v-if="form.pic" :src="form.pic" style="width: 120px; height: 120px; margin-left: 12px" fit="cover" />
+    </el-form-item>
     <el-form-item label="价格"><el-input-number v-model="form.price" :min="0.01" :precision="2" /></el-form-item>
     <el-form-item label="库存"><el-input-number v-model="form.stock" :min="0" /></el-form-item>
     <el-form-item label="状态">
@@ -47,6 +51,17 @@ const propertiesJson = ref(JSON.stringify([
   { name: '颜色', sort: 3, values: [{ name: '米白', sort: 1 }] },
   { name: '风格', sort: 4, values: [{ name: '北欧', sort: 1 }] }
 ], null, 2))
+
+async function uploadPic(event: Event) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  if (!file) return
+  const formData = new FormData()
+  formData.append('file', file)
+  const res = await apiClient.post('/admin/upload', formData)
+  form.value.pic = res.data.data.url
+  form.value.picsJson = JSON.stringify([form.value.pic])
+}
 
 async function save() {
   const payload = { ...form.value, properties: JSON.parse(propertiesJson.value) }
