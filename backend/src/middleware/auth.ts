@@ -36,9 +36,16 @@ function getToken(req: Request): string {
   return token
 }
 
-export function requireAuth(req: Request & { user?: TokenPayload }, _res: Response, next: NextFunction): void {
-  req.user = verifyToken(getToken(req))
-  next()
+export async function requireAuth(req: Request & { user?: TokenPayload }, _res: Response, next: NextFunction): Promise<void> {
+  try {
+    const payload = verifyToken(getToken(req))
+    const user = await prisma.user.findUnique({ where: { id: payload.sub } })
+    if (!user || user.status !== 'NORMAL') throw new AppError('E_USER_DISABLED', '账号已停用，请联系客服', 401)
+    req.user = payload
+    next()
+  } catch (err) {
+    next(err)
+  }
 }
 
 export async function requireAdmin(req: Request & { user?: TokenPayload }, _res: Response, next: NextFunction): Promise<void> {

@@ -39,6 +39,7 @@ describe('api constraints', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     db.adminUser.findUnique.mockResolvedValue({ id: 1, status: 'NORMAL' })
+    db.user.findUnique.mockResolvedValue({ id: 7, status: 'NORMAL' })
     db.$transaction.mockImplementation(async (callback: any) => callback(db))
     db.category.count.mockResolvedValue(0)
     db.category.delete.mockResolvedValue({ id: 1 })
