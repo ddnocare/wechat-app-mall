@@ -6,6 +6,8 @@
     "dev": "tsx watch src/server.ts",
     "build": "tsc -p tsconfig.json",
     "test": "vitest run",
+    "generate:types": "node scripts/generate-openapi-types.mjs",
+    "check:openapi": "node scripts/generate-openapi-types.mjs --check",
     "db:push": "prisma db push",
     "seed": "tsx prisma/seed.ts"
   },

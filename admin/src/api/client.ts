@@ -1,4 +1,5 @@
 import axios from 'axios'
+import type { ApiErrorResponse } from '../../../backend/src/generated/openapi-types'
 
 export const apiClient = axios.create({ baseURL: 'http://localhost:3000/api/v1' })
 
@@ -11,7 +12,8 @@ apiClient.interceptors.request.use(config => {
 apiClient.interceptors.response.use(
   response => response,
   error => {
-    if (error.response?.data?.code === 'E_TOKEN_EXPIRED') {
+    const body = error.response?.data as ApiErrorResponse | undefined
+    if (body?.code === 'E_TOKEN_EXPIRED') {
       localStorage.removeItem('admin_token')
       window.location.href = '/login'
     }

@@ -6,102 +6,102 @@ paths:
   /api/v1/admin/auth/login:
     post:
       summary: Admin login
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [username, password]
-              properties:
-                username: { type: string }
-                password: { type: string }
-      responses:
-        '200':
-          description: ok
+      responses: { '200': { description: ok } }
   /api/v1/auth/wechat-login:
     post:
       summary: Wechat silent login
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [code]
-              properties:
-                code: { type: string }
-      responses:
-        '200':
-          description: ok
+      responses: { '200': { description: ok } }
   /api/v1/auth/me:
     get:
       summary: Current user
-      responses:
-        '200':
-          description: ok
+      responses: { '200': { description: ok } }
+  /api/v1/categories:
+    get:
+      summary: Public ON categories
+      responses: { '200': { description: ok } }
+  /api/v1/goods:
+    get:
+      summary: Public ON goods
+      responses: { '200': { description: ok } }
+  /api/v1/goods/{id}:
+    get:
+      summary: Public ON goods detail
+      responses: { '200': { description: ok } }
   /api/v1/config/mall:
     get:
       summary: Get mall config
-      responses:
-        '200':
-          description: ok
+      responses: { '200': { description: ok } }
   /api/v1/admin/categories:
     get:
       summary: List categories
-      responses:
-        '200':
-          description: ok
+      responses: { '200': { description: ok } }
     post:
       summary: Create category
-      responses:
-        '200':
-          description: ok
+      responses: { '200': { description: ok } }
+  /api/v1/admin/categories/{id}:
+    put:
+      summary: Update category
+      responses: { '200': { description: ok } }
+    delete:
+      summary: Delete category
+      responses: { '200': { description: ok } }
   /api/v1/admin/goods:
     get:
       summary: List goods
-      responses:
-        '200':
-          description: ok
+      responses: { '200': { description: ok } }
     post:
       summary: Create goods
-      responses:
-        '200':
-          description: ok
+      responses: { '200': { description: ok } }
+  /api/v1/admin/goods/{id}:
+    put:
+      summary: Update goods
+      responses: { '200': { description: ok } }
+    delete:
+      summary: Delete goods
+      responses: { '200': { description: ok } }
+  /api/v1/admin/goods/{id}/status:
+    put:
+      summary: Change goods status
+      responses: { '200': { description: ok } }
+  /api/v1/admin/upload:
+    post:
+      summary: Upload image
+      responses: { '200': { description: ok } }
   /api/v1/orders/demo:
     post:
       summary: Create demo order
-      responses:
-        '200':
-          description: ok
+      responses: { '200': { description: ok } }
   /api/v1/orders:
     get:
       summary: List current user orders
-      responses:
-        '200':
-          description: ok
+      responses: { '200': { description: ok } }
   /api/v1/orders/{id}:
     get:
       summary: Get order detail
-      parameters:
-        - in: path
-          name: id
-          required: true
-          schema: { type: integer }
-      responses:
-        '200':
-          description: ok
+      responses: { '200': { description: ok } }
   /api/v1/orders/{id}/cancel:
     post:
       summary: Cancel demo order
-      parameters:
-        - in: path
-          name: id
-          required: true
-          schema: { type: integer }
-      responses:
-        '200':
-          description: ok
+      responses: { '200': { description: ok } }
+  /api/v1/admin/config/mall/{key}:
+    put:
+      summary: Update mall config
+      responses: { '200': { description: ok } }
+  /api/v1/admin/admin-users:
+    get:
+      summary: List admin users
+      responses: { '200': { description: ok } }
+    post:
+      summary: Create admin user
+      responses: { '200': { description: ok } }
+  /api/v1/admin/admin-users/{id}/status:
+    put:
+      summary: Change admin user status
+      responses: { '200': { description: ok } }
+  /api/v1/admin/audit-logs:
+    get:
+      summary: List audit logs
+      responses: { '200': { description: ok } }
 components:
   securitySchemes:
     bearerAuth:
