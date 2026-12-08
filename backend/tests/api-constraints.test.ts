@@ -44,6 +44,10 @@ describe('api constraints', () => {
     db.category.delete.mockResolvedValue({ id: 1 })
     db.goods.count.mockResolvedValue(2)
     db.goods.delete.mockResolvedValue({ id: 1 })
+    db.adminUser.create.mockResolvedValue({ id: 3, username: 'manager', status: 'NORMAL' })
+    db.auditLog.create.mockResolvedValue({ id: 1 })
+    db.auditLog.findMany.mockResolvedValue([])
+    db.auditLog.count.mockResolvedValue(0)
     db.orderItem.count.mockResolvedValue(3)
     db.goods.update.mockResolvedValue({})
     db.order.update.mockResolvedValue({})
@@ -102,5 +106,33 @@ describe('api constraints', () => {
     expect(db.order.update).toHaveBeenCalledWith({ where: { id: 1 }, data: { status: 'CANCELLED' } })
     expect(db.goods.update).toHaveBeenCalledWith({ where: { id: 10 }, data: { stock: { increment: 2 } } })
     expect(db.goods.update).toHaveBeenCalledWith({ where: { id: 11 }, data: { sales: { decrement: 1 } } })
+  })
+
+  it('rejects non-admin users on admin endpoints', async () => {
+    const res = await request(app)
+      .get('/api/v1/admin/goods')
+      .set('Authorization', `Bearer ${userToken}`)
+    expect(res.status).toBe(403)
+    expect(res.body.code).toBe('E_ADMIN_FORBIDDEN')
+  })
+
+  it('rejects images larger than 2MB', async () => {
+    const res = await request(app)
+      .post('/api/v1/admin/upload')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .attach('file', Buffer.alloc(2 * 1024 * 1024 + 1), { filename: 'big.png', contentType: 'image/png' })
+    expect(res.status).toBe(400)
+    expect(res.body.code).toBe('E_UPLOAD_FAILED')
+  })
+
+  it('writes an audit log when an admin user is created', async () => {
+    const res = await request(app)
+      .post('/api/v1/admin/admin-users')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ username: 'manager', password: 'password123' })
+    expect(res.status).toBe(200)
+    expect(db.auditLog.create).toHaveBeenCalledWith({
+      data: { actorType: 'ADMIN', actorId: 1, action: 'admin_user.create', target: 'manager' }
+    })
   })
 })
