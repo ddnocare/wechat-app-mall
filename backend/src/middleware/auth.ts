@@ -2,6 +2,7 @@ import type { NextFunction, Request, Response } from 'express'
 import jwt from 'jsonwebtoken'
 import { loadConfig } from '../config.js'
 import { AppError } from '../errors.js'
+import { prisma } from '../prisma.js'
 
 export interface TokenPayload {
   sub: number
@@ -40,9 +41,15 @@ export function requireAuth(req: Request & { user?: TokenPayload }, _res: Respon
   next()
 }
 
-export function requireAdmin(req: Request & { user?: TokenPayload }, _res: Response, next: NextFunction): void {
-  const payload = verifyToken(getToken(req))
-  if (payload.role !== 'ADMIN') throw new AppError('E_ADMIN_FORBIDDEN', '无权限操作', 403)
-  req.user = payload
-  next()
+export async function requireAdmin(req: Request & { user?: TokenPayload }, _res: Response, next: NextFunction): Promise<void> {
+  try {
+    const payload = verifyToken(getToken(req))
+    if (payload.role !== 'ADMIN') throw new AppError('E_ADMIN_FORBIDDEN', '无权限操作', 403)
+    const admin = await prisma.adminUser.findUnique({ where: { id: payload.sub } })
+    if (!admin || admin.status !== 'NORMAL') throw new AppError('E_ADMIN_DISABLED', '账号已停用，请联系管理员', 401)
+    req.user = payload
+    next()
+  } catch (err) {
+    next(err)
+  }
 }
