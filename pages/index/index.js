@@ -163,13 +163,6 @@ Page({
       show_buy_dynamic: wx.getStorageSync('show_buy_dynamic'),
       hidden_goods_index: wx.getStorageSync('hidden_goods_index'),
     })
-    const shopMod = wx.getStorageSync('shopMod')
-    const shopInfo = wx.getStorageSync('shopInfo')
-    if (shopMod == '1' && !shopInfo) {
-      wx.redirectTo({
-        url: '/pages/shop/select'
-      })
-    }
   },
   async miaoshaGoods(){
     // https://www.yuque.com/apifm/nu0f75/wg5t98
@@ -395,10 +388,8 @@ Page({
       }
     }
   },
-  goCoupons: function (e) {
-    wx.switchTab({
-      url: "/pages/coupons/index"
-    })
+  goCoupons: function () {
+    wx.showToast({ title: '演示版暂未开放优惠券', icon: 'none' })
   },
   pingtuanGoods(){ // 获取团购商品列表
     const _this = this

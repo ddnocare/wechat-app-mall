@@ -152,6 +152,7 @@ const WXAPI = {
         characteristic: item.characteristic,
         pic: item.pic,
         price: item.price,
+        minPrice: item.price,
         originalPrice: item.originalPrice,
         sales: item.sales,
         properties: []
@@ -165,6 +166,7 @@ const WXAPI = {
       const data = await request(`/goods/${id}`)
       return ok({
         ...data,
+        minPrice: data.price,
         properties: (data.properties || []).map((p, index) => ({
           id: index + 1,
           name: p.name,

@@ -405,6 +405,7 @@ module.exports = {
       </view>
     </view>
   </view>
+  <view wx:if="{{goods.length === 0}}" class="jd-empty-state">暂无上架商品</view>
   <van-divider wx:if="{{ !loadingMoreHidden }}" custom-class="jd-end-divider" contentPosition="center">— 已经到底啦 —</van-divider>
 </view>
 <!-- <view class='jd-coupon-float' bindtap="goCoupons">

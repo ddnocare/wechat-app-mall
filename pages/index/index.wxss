@@ -7,6 +7,13 @@ page {
   background-color: #F5F5F5;
 }
 
+.jd-empty-state {
+  padding: 80rpx 0;
+  text-align: center;
+  color: #999;
+  font-size: 28rpx;
+}
+
 /* ========== 顶部搜索栏 ========== */
 .jd-search-container {
   background: linear-gradient(135deg, #E4393C 0%, #D81E06 100%);
