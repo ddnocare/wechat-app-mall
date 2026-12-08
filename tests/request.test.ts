@@ -8,6 +8,8 @@ describe('request', () => {
   beforeEach(() => {
     globalThis.wx = {
       getStorageSync: vi.fn(() => 'token-1'),
+      removeStorageSync: vi.fn(),
+      reLaunch: vi.fn(),
       request: vi.fn(({ success }) => success({ data: { code: 0, message: 'ok', data: { id: 1 } } }))
     } as any
   })
@@ -21,5 +23,14 @@ describe('request', () => {
   it('rejects business errors with code', async () => {
     wx.request = vi.fn(({ success }) => success({ data: { code: 'E_GOODS_OFFLINE', message: '商品已下架' } }))
     await expect(request('/goods/1')).rejects.toMatchObject({ code: 'E_GOODS_OFFLINE' })
+  })
+
+  it('clears credentials and redirects when token expires', async () => {
+    wx.request = vi.fn(({ success }) => success({ data: { code: 'E_TOKEN_EXPIRED', message: '登录已过期' } }))
+    await expect(request('/orders', { needAuth: true })).rejects.toMatchObject({ code: 'E_TOKEN_EXPIRED' })
+    expect(wx.removeStorageSync).toHaveBeenCalledWith('token')
+    expect(wx.removeStorageSync).toHaveBeenCalledWith('uid')
+    expect(wx.removeStorageSync).toHaveBeenCalledWith('openid')
+    expect(wx.reLaunch).toHaveBeenCalledWith({ url: '/pages/login/index' })
   })
 })

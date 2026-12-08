@@ -1,5 +1,10 @@
 const CONFIG = require('../config.js')
 
+function handleUnauthorized() {
+  ;['token', 'uid', 'openid'].forEach(key => wx.removeStorageSync(key))
+  if (wx.reLaunch) wx.reLaunch({ url: '/pages/login/index' })
+}
+
 function request(path, options = {}) {
   const { method = 'GET', data = {}, needAuth = false } = options
   return new Promise((resolve, reject) => {
@@ -15,6 +20,10 @@ function request(path, options = {}) {
       success(res) {
         const body = res.data || {}
         if (body.code === 0) return resolve(body.data)
+        if (body.code === 'E_TOKEN_EXPIRED' || body.code === 'E_UNAUTHORIZED' || res.statusCode === 401) {
+          handleUnauthorized()
+          body.code = 'E_TOKEN_EXPIRED'
+        }
         const err = new Error(body.message || '请求失败')
         err.code = body.code
         err.response = body
