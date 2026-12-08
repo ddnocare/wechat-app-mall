@@ -6,11 +6,12 @@ const backendDir = join(__dirname, '..')
 
 describe('openapi contract', () => {
   it('keeps generated types and express routes in sync', () => {
-    const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm'
-    const output = execFileSync(npm, ['run', 'check:openapi'], {
+    const output = execFileSync(process.execPath, [
+      join(backendDir, 'scripts/generate-openapi-types.mjs'),
+      '--check'
+    ], {
       cwd: backendDir,
-      encoding: 'utf8',
-      shell: true
+      encoding: 'utf8'
     })
     expect(output).toContain('openapi ok')
   })
