@@ -4,6 +4,7 @@ import express from 'express'
 import { loadConfig } from './config.js'
 import { errorHandler } from './middleware/error-handler.js'
 import { authRouter } from './modules/auth/auth.router.js'
+import { catalogRouter } from './modules/catalog/catalog.router.js'
 import { categoriesRouter } from './modules/categories/categories.router.js'
 import { goodsRouter } from './modules/goods/goods.router.js'
 import { uploadRouter } from './modules/upload/upload.router.js'
@@ -17,6 +18,7 @@ export function createApp() {
   app.use(cors())
   app.use(express.json())
   app.use('/api/v1', authRouter)
+  app.use('/api/v1', catalogRouter)
   app.use('/api/v1', categoriesRouter)
   app.use('/api/v1', goodsRouter)
   app.use('/api/v1', uploadRouter)
