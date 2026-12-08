@@ -3,7 +3,7 @@
   <view class="status-card">
     <view class="status-header">
       <view class="status-icon-wrap">
-        <image wx:if="{{orderDetail.orderInfo.status==-1}}" class="status-icon" src="/images/order-details/icon-ddgb.png"></image>
+        <image wx:if="{{orderDetail.orderInfo.status==-1 || orderDetail.orderInfo.status==5}}" class="status-icon" src="/images/order-details/icon-ddgb.png"></image>
         <image wx:elif="{{orderDetail.orderInfo.status==0}}" class="status-icon" src="/images/order-details/icon-ddfk.png"></image>
         <image wx:elif="{{orderDetail.orderInfo.status==1}}" class="status-icon" src="/images/order-details/icon-ddfh.png"></image>
         <image wx:elif="{{orderDetail.orderInfo.status==2}}" class="status-icon" src="/images/order-details/icon-ddsh.png"></image>
