@@ -11,6 +11,8 @@ export interface OrderRepo {
   increaseSales: (goodsId: number, qty: number) => Promise<any>
   addStock: (goodsId: number, qty: number) => Promise<any>
   reduceSales: (goodsId: number, qty: number) => Promise<any>
+  reserveStock?: (goodsId: number, qty: number) => Promise<boolean>
+  cancelOrder?: (orderId: number, userId: number) => Promise<boolean>
 }
 
 export function createOrderService(repo: OrderRepo) {
@@ -23,12 +25,23 @@ export function createOrderService(repo: OrderRepo) {
         remark: string
       }
     ) {
+      const merged = new Map<number, { goodsId: number; qty: number; propertyValueIds: number[] }>()
+      for (const item of input.items) {
+        const existing = merged.get(item.goodsId)
+        if (existing) {
+          existing.qty += item.qty
+          existing.propertyValueIds = Array.from(new Set([...existing.propertyValueIds, ...item.propertyValueIds]))
+        } else {
+          merged.set(item.goodsId, { ...item, propertyValueIds: [...item.propertyValueIds] })
+        }
+      }
+
       const validated: Array<{
         item: { goodsId: number; qty: number; propertyValueIds: number[] }
         goods: any
         props: Array<{ name: string; value: string }>
       }> = []
-      for (const item of input.items) {
+      for (const item of merged.values()) {
         const goods = await repo.getGoods(item.goodsId)
         if (!goods || goods.status !== 'ON') throw new AppError('E_GOODS_OFFLINE', '部分商品已下架，请刷新购物车', 400)
         if (goods.stock < item.qty) throw new AppError('E_STOCK_INSUFFICIENT', '库存不足，请调整数量', 400)
@@ -47,8 +60,13 @@ export function createOrderService(repo: OrderRepo) {
         const price = Number(goods.price)
         amount += price * item.qty
         snapshots.push({ goodsId: item.goodsId, qty: item.qty, price, propertySnapshotJson: JSON.stringify(props) })
-        await repo.reduceStock(item.goodsId, item.qty)
-        await repo.increaseSales(item.goodsId, item.qty)
+        if (repo.reserveStock) {
+          const reserved = await repo.reserveStock(item.goodsId, item.qty)
+          if (!reserved) throw new AppError('E_STOCK_INSUFFICIENT', '库存不足，请调整数量', 400)
+        } else {
+          await repo.reduceStock(item.goodsId, item.qty)
+          await repo.increaseSales(item.goodsId, item.qty)
+        }
       }
       return repo.createOrder({
         userId,
@@ -64,7 +82,12 @@ export function createOrderService(repo: OrderRepo) {
       if (!order || order.userId !== userId || order.status !== 'CREATED') {
         throw new AppError('E_ORDER_NOT_CANCELLABLE', '该订单无法取消', 400)
       }
-      await repo.updateOrder(orderId, { status: 'CANCELLED' })
+      if (repo.cancelOrder) {
+        const cancelled = await repo.cancelOrder(orderId, userId)
+        if (!cancelled) throw new AppError('E_ORDER_NOT_CANCELLABLE', '该订单无法取消', 400)
+      } else {
+        await repo.updateOrder(orderId, { status: 'CANCELLED' })
+      }
       for (const item of order.items) {
         await repo.addStock(item.goodsId, item.qty)
         await repo.reduceSales(item.goodsId, item.qty)

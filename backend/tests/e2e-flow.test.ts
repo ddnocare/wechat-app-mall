@@ -9,11 +9,11 @@ vi.mock('../src/prisma.js', () => ({
   prisma: {
     $transaction: vi.fn(),
     category: { findMany: vi.fn(), create: vi.fn() },
-    goods: { findUnique: vi.fn(), findMany: vi.fn(), findFirst: vi.fn(), count: vi.fn(), create: vi.fn(), update: vi.fn() },
+    goods: { findUnique: vi.fn(), findMany: vi.fn(), findFirst: vi.fn(), count: vi.fn(), create: vi.fn(), update: vi.fn(), updateMany: vi.fn() },
     mallConfig: { findMany: vi.fn() },
     adminUser: { findUnique: vi.fn() },
     user: { findUnique: vi.fn() },
-    order: { findMany: vi.fn(), findFirst: vi.fn(), create: vi.fn(), update: vi.fn() },
+    order: { findMany: vi.fn(), findFirst: vi.fn(), create: vi.fn(), update: vi.fn(), updateMany: vi.fn() },
     orderItem: { count: vi.fn() },
     propertyValue: { findFirst: vi.fn() },
     auditLog: { create: vi.fn(), findMany: vi.fn(), count: vi.fn() }
@@ -68,6 +68,8 @@ describe('end-to-end demo flow', () => {
     db.goods.findUnique.mockResolvedValue(goods)
     db.goods.count.mockResolvedValue(1)
     db.goods.update.mockResolvedValue({})
+    db.goods.updateMany.mockResolvedValue({ count: 1 })
+    db.order.updateMany.mockResolvedValue({ count: 1 })
     db.propertyValue.findFirst.mockResolvedValue(null)
 
     db.order.create.mockResolvedValue(order)

@@ -45,7 +45,21 @@ function buildService(client: any = prisma) {
     reduceStock: (goodsId, qty) => client.goods.update({ where: { id: goodsId }, data: { stock: { decrement: qty } } }),
     increaseSales: (goodsId, qty) => client.goods.update({ where: { id: goodsId }, data: { sales: { increment: qty } } }),
     addStock: (goodsId, qty) => client.goods.update({ where: { id: goodsId }, data: { stock: { increment: qty } } }),
-    reduceSales: (goodsId, qty) => client.goods.update({ where: { id: goodsId }, data: { sales: { decrement: qty } } })
+    reduceSales: (goodsId, qty) => client.goods.update({ where: { id: goodsId }, data: { sales: { decrement: qty } } }),
+    reserveStock: async (goodsId, qty) => {
+      const result = await client.goods.updateMany({
+        where: { id: goodsId, status: 'ON', stock: { gte: qty } },
+        data: { stock: { decrement: qty }, sales: { increment: qty } }
+      })
+      return result.count === 1
+    },
+    cancelOrder: async (orderId, userId) => {
+      const result = await client.order.updateMany({
+        where: { id: orderId, userId, status: 'CREATED' },
+        data: { status: 'CANCELLED' }
+      })
+      return result.count === 1
+    }
   })
 }
 

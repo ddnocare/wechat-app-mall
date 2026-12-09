@@ -11,11 +11,11 @@ vi.mock('../src/prisma.js', () => ({
   prisma: {
     $transaction: vi.fn(),
     category: { findMany: vi.fn(), create: vi.fn(), update: vi.fn(), count: vi.fn(), delete: vi.fn() },
-    goods: { findUnique: vi.fn(), findMany: vi.fn(), findFirst: vi.fn(), count: vi.fn(), create: vi.fn(), update: vi.fn(), delete: vi.fn() },
+    goods: { findUnique: vi.fn(), findMany: vi.fn(), findFirst: vi.fn(), count: vi.fn(), create: vi.fn(), update: vi.fn(), updateMany: vi.fn(), delete: vi.fn() },
     mallConfig: { findMany: vi.fn(), upsert: vi.fn() },
     adminUser: { findUnique: vi.fn(), findMany: vi.fn(), create: vi.fn(), update: vi.fn() },
     user: { findUnique: vi.fn(), create: vi.fn() },
-    order: { findMany: vi.fn(), findUnique: vi.fn(), findFirst: vi.fn(), create: vi.fn(), update: vi.fn() },
+    order: { findMany: vi.fn(), findUnique: vi.fn(), findFirst: vi.fn(), create: vi.fn(), update: vi.fn(), updateMany: vi.fn() },
     orderItem: { count: vi.fn() },
     propertyValue: { findFirst: vi.fn() },
     auditLog: { create: vi.fn(), findMany: vi.fn(), count: vi.fn() }
@@ -51,6 +51,8 @@ describe('api constraints', () => {
     db.auditLog.count.mockResolvedValue(0)
     db.orderItem.count.mockResolvedValue(3)
     db.goods.update.mockResolvedValue({})
+    db.goods.updateMany.mockResolvedValue({ count: 1 })
+    db.order.updateMany.mockResolvedValue({ count: 1 })
     db.goods.findUnique.mockResolvedValue({ id: 1, price: 100, stock: 5, status: 'ON', name: '沙发' })
     db.order.create.mockResolvedValue({ id: 1, status: 'CREATED', amount: 100 })
     db.order.update.mockResolvedValue({})
@@ -106,7 +108,10 @@ describe('api constraints', () => {
 
     expect(res.status).toBe(200)
     expect(db.$transaction).toHaveBeenCalledTimes(1)
-    expect(db.order.update).toHaveBeenCalledWith({ where: { id: 1 }, data: { status: 'CANCELLED' } })
+    expect(db.order.updateMany).toHaveBeenCalledWith({
+      where: { id: 1, userId: 7, status: 'CREATED' },
+      data: { status: 'CANCELLED' }
+    })
     expect(db.goods.update).toHaveBeenCalledWith({ where: { id: 10 }, data: { stock: { increment: 2 } } })
     expect(db.goods.update).toHaveBeenCalledWith({ where: { id: 11 }, data: { sales: { decrement: 1 } } })
   })

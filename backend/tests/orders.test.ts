@@ -67,4 +67,49 @@ describe('order service', () => {
     expect(increaseSales).not.toHaveBeenCalled()
     expect(createOrder).not.toHaveBeenCalled()
   })
+
+  it('merges duplicate goods before validating stock', async () => {
+    const reserveStock = vi.fn(async () => true)
+    const createOrder = vi.fn(async (data: any) => ({ id: 1, ...data }))
+    const service = createOrderService({
+      ...repo,
+      getGoods: async () => ({ id: 1, price: 100, stock: 4, status: 'ON', name: '沙发' }),
+      reserveStock,
+      createOrder
+    })
+
+    await expect(service.create(1, {
+      items: [
+        { goodsId: 1, qty: 2, propertyValueIds: [] },
+        { goodsId: 1, qty: 3, propertyValueIds: [] }
+      ],
+      address: {} as any,
+      remark: ''
+    })).rejects.toMatchObject({ code: 'E_STOCK_INSUFFICIENT' })
+
+    expect(reserveStock).not.toHaveBeenCalled()
+    expect(createOrder).not.toHaveBeenCalled()
+  })
+
+  it('rejects when the atomic reservation fails', async () => {
+    const reserveStock = vi.fn(async () => false)
+    const createOrder = vi.fn(async (data: any) => ({ id: 1, ...data }))
+    const service = createOrderService({ ...repo, reserveStock, createOrder })
+
+    await expect(service.create(1, {
+      items: [{ goodsId: 1, qty: 1, propertyValueIds: [] }],
+      address: {} as any,
+      remark: ''
+    })).rejects.toMatchObject({ code: 'E_STOCK_INSUFFICIENT' })
+    expect(createOrder).not.toHaveBeenCalled()
+  })
+
+  it('does not roll back when the order was not atomically cancelled', async () => {
+    const cancelOrder = vi.fn(async () => false)
+    const addStock = vi.fn(async () => ({}))
+    const service = createOrderService({ ...repo, cancelOrder, addStock })
+
+    await expect(service.cancel(1, 1)).rejects.toMatchObject({ code: 'E_ORDER_NOT_CANCELLABLE' })
+    expect(addStock).not.toHaveBeenCalled()
+  })
 })
