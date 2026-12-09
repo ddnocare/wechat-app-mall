@@ -30,6 +30,7 @@ const app = createApp()
 const db = prisma as any
 const adminToken = signToken({ sub: 1, role: 'ADMIN' }, '1h')
 const userToken = signToken({ sub: 7, role: 'USER' }, '1h')
+const pngBuffer = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d])
 
 afterAll(() => {
   fs.rmSync('./tmp-test-uploads', { recursive: true, force: true })
@@ -67,13 +68,24 @@ describe('api constraints', () => {
     expect(res.body.code).toBe('E_UPLOAD_FAILED')
   })
 
-  it('sanitizes uploaded filenames', async () => {
+  it('uses random filenames and nosniff for uploaded images', async () => {
     const res = await request(app)
       .post('/api/v1/admin/upload')
       .set('Authorization', `Bearer ${adminToken}`)
-      .attach('file', Buffer.from('png'), { filename: '../../evil.png', contentType: 'image/png' })
+      .attach('file', pngBuffer, { filename: '../../evil.png', contentType: 'image/png' })
     expect(res.status).toBe(200)
-    expect(res.body.data.url).not.toContain('..')
+    expect(res.body.data.url).toMatch(/^\/uploads\/[a-f0-9]{32}\.png$/)
+    const file = await request(app).get(res.body.data.url)
+    expect(file.headers['x-content-type-options']).toBe('nosniff')
+  })
+
+  it('rejects files whose content is not a real image', async () => {
+    const res = await request(app)
+      .post('/api/v1/admin/upload')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .attach('file', Buffer.from('<script>alert(1)</script>'), { filename: 'evil.png', contentType: 'image/png' })
+    expect(res.status).toBe(400)
+    expect(res.body.code).toBe('E_UPLOAD_FAILED')
   })
 
   it('returns the goods count when deleting a category in use', async () => {

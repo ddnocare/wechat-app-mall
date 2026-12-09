@@ -26,7 +26,11 @@ export function createApp() {
   app.use('/api/v1', configRouter)
   app.use('/api/v1', adminUsersRouter)
   app.use('/api/v1', auditRouter)
-  app.use('/uploads', express.static(path.resolve(loadConfig().uploadDir)))
+  app.use('/uploads', express.static(path.resolve(loadConfig().uploadDir), {
+    setHeaders: res => {
+      res.setHeader('X-Content-Type-Options', 'nosniff')
+    }
+  }))
   app.use(errorHandler)
   return app
 }
