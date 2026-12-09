@@ -5,6 +5,7 @@ export const API_PATHS = {
   GET_API_V1_ADMIN_ADMIN_USERS: '/api/v1/admin/admin-users',
   GET_API_V1_ADMIN_AUDIT_LOGS: '/api/v1/admin/audit-logs',
   GET_API_V1_ADMIN_CATEGORIES: '/api/v1/admin/categories',
+  GET_API_V1_ADMIN_CONFIG_DEFINITIONS: '/api/v1/admin/config/definitions',
   GET_API_V1_ADMIN_GOODS: '/api/v1/admin/goods',
   GET_API_V1_AUTH_ME: '/api/v1/auth/me',
   GET_API_V1_CATEGORIES: '/api/v1/categories',
@@ -16,6 +17,7 @@ export const API_PATHS = {
   POST_API_V1_ADMIN_ADMIN_USERS: '/api/v1/admin/admin-users',
   POST_API_V1_ADMIN_AUTH_LOGIN: '/api/v1/admin/auth/login',
   POST_API_V1_ADMIN_CATEGORIES: '/api/v1/admin/categories',
+  POST_API_V1_ADMIN_CONFIG_MALL_BATCH: '/api/v1/admin/config/mall/batch',
   POST_API_V1_ADMIN_GOODS: '/api/v1/admin/goods',
   POST_API_V1_ADMIN_UPLOAD: '/api/v1/admin/upload',
   POST_API_V1_AUTH_WECHAT_LOGIN: '/api/v1/auth/wechat-login',
@@ -37,6 +39,8 @@ export type ApiErrorCode =
   | 'E_ADMIN_NOT_FOUND'
   | 'E_BAD_CREDENTIAL'
   | 'E_CATEGORY_IN_USE'
+  | 'E_CONFIG_INVALID'
+  | 'E_CONFIG_KEY_UNKNOWN'
   | 'E_DB_DUPLICATE'
   | 'E_GOODS_IN_USE'
   | 'E_GOODS_OFFLINE'

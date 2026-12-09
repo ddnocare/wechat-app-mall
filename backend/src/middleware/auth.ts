@@ -18,12 +18,15 @@ declare global {
 }
 
 export function signToken(payload: TokenPayload, expiresIn: string): string {
-  return jwt.sign(payload, loadConfig().jwtSecret, { expiresIn: expiresIn as jwt.SignOptions['expiresIn'] })
+  return jwt.sign(payload, loadConfig().jwtSecret, {
+    algorithm: 'HS256',
+    expiresIn: expiresIn as jwt.SignOptions['expiresIn']
+  })
 }
 
 export function verifyToken(token: string): TokenPayload {
   try {
-    return jwt.verify(token, loadConfig().jwtSecret) as unknown as TokenPayload
+    return jwt.verify(token, loadConfig().jwtSecret, { algorithms: ['HS256'] }) as unknown as TokenPayload
   } catch {
     throw new AppError('E_TOKEN_EXPIRED', '登录已过期，请重新登录', 401)
   }
