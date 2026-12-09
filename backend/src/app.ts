@@ -15,7 +15,15 @@ import { auditRouter } from './modules/audit/audit.router.js'
 
 export function createApp() {
   const app = express()
-  app.use(cors())
+  const allowedOrigins = loadConfig().corsOrigin.split(',').map(origin => origin.trim()).filter(Boolean)
+  app.use(cors({
+    origin: (origin, callback) => {
+      if (!origin || allowedOrigins.includes(origin)) callback(null, true)
+      else callback(null, false)
+    },
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization']
+  }))
   app.use(express.json())
   app.use('/api/v1', authRouter)
   app.use('/api/v1', catalogRouter)

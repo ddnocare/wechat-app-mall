@@ -33,6 +33,11 @@ describe('C-end route reachability', () => {
     expect(leaks).toEqual([])
   })
 
+  it('does not expose the unsupported phone-number login entry', () => {
+    const wxml = readFileSync(join(root, 'pages/login/index.wxml'), 'utf8')
+    expect(wxml).not.toContain('open-type="getPhoneNumber"')
+  })
+
   it('does not expose hidden pages in the tabBar', () => {
     expect(appJson.tabBar.list.map((item: any) => item.pagePath)).toEqual([
       'pages/index/index',

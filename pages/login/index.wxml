@@ -1,8 +1,7 @@
 <view class="box">
   <view class="title">本次操作需要先登陆</view>
   <view class="btn">
-    <van-button wx:if="{{ checked }}" block round open-type="getPhoneNumber" bind:getphonenumber="getPhoneNumber">手机号安全登录</van-button>
-    <van-button wx:else block round bind:click="showModal2">手机号安全登录</van-button>
+    <van-button block round disabled>手机号登录暂未开放</van-button>
   </view>
   <view class="btn">
     <van-button type="primary" block round bind:click="loginOne">一键登录</van-button>
