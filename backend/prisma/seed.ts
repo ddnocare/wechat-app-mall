@@ -1,5 +1,7 @@
 import { PrismaClient } from '@prisma/client'
 import type { CategoryInput, GoodsInput, PropertyInput } from '../src/types.js'
+import { getMallConfig, getConfigDefinition } from '../src/modules/config/config.service.js'
+import type { ConfigValue } from '../src/modules/config/config.definitions.js'
 
 export interface SeedData {
   categories: CategoryInput[]
@@ -8,46 +10,75 @@ export interface SeedData {
   config: { mallName: string; hotSearchWords: string; shareTitle: string }
 }
 
-const categoryNames = ['客厅', '卧室', '餐厅', '书房', '儿童房']
-const productNames = ['沙发', '床垫', '衣柜', '餐桌', '书桌']
-const propertyNames = ['尺寸', '材质', '颜色', '风格']
-const propertyValues: Record<string, string[]> = {
-  尺寸: ['单人位', '双人位', '三人位', '1.5m', '1.8m'],
-  材质: ['实木', '布艺', '皮质', '金属'],
-  颜色: ['原木色', '米白', '深灰', '胡桃木色'],
-  风格: ['现代简约', '北欧', '中式', '轻奢']
+type ConfigSource = Record<string, ConfigValue>
+
+function strings(key: string, config: ConfigSource): string[] {
+  const value = config[key]
+  return Array.isArray(value) ? value.map(String) : []
 }
 
-export function buildSeedData(): SeedData {
+function propertiesOf(config: ConfigSource): PropertyInput[] {
+  const raw = config.propertyDict
+  if (!Array.isArray(raw)) return []
+  return raw.filter((item): item is Record<string, unknown> => !!item && typeof item === 'object' && typeof (item as any).name === 'string')
+    .map(item => ({
+      name: String(item.name),
+      sort: Number(item.sort) || 0,
+      values: Array.isArray(item.values)
+        ? item.values.filter((v: any) => v && typeof v.name === 'string').map((v: any) => ({ name: String(v.name), sort: Number(v.sort) || 0 }))
+        : []
+    }))
+}
+
+function number(key: string, config: ConfigSource): number {
+  const value = config[key]
+  const n = Number(value)
+  return Number.isFinite(n) ? n : Number(getConfigDefinition(key)?.defaultValue ?? 0)
+}
+
+function text(key: string, config: ConfigSource): string {
+  const value = config[key]
+  return value === undefined || value === null ? String(getConfigDefinition(key)?.defaultValue ?? '') : String(value)
+}
+
+export function buildSeedData(config: ConfigSource = {}): SeedData {
+  const categoryNames = strings('seedCategories', config)
+  const productNames = strings('seedProducts', config)
+  const properties = propertiesOf({ propertyDict: config.propertyDict ?? getConfigDefinition('propertyDict')?.defaultValue })
+  const picture = text('seedPicture', config)
+  const origin = text('seedOrigin', config)
+  const goodsCount = number('seedGoodsCount', config)
+  const priceBase = number('seedPriceBase', config)
+  const priceStep = number('seedPriceStep', config)
+  const originalMarkup = number('seedOriginalMarkup', config)
+  const stock = number('seedStock', config)
+  const nameSuffix = text('seedNameSuffix', config)
+  const originLabel = text('seedOriginLabel', config)
+  const characteristic = text('seedCharacteristic', config)
+
   const categories: CategoryInput[] = categoryNames.map((name, index) => ({
     parentId: null,
     name,
     level: 1,
     sort: index + 1,
-    pic: '/static/placeholder.svg',
+    pic: picture,
     status: 'ON'
   }))
 
-  const properties: PropertyInput[] = propertyNames.map((name, index) => ({
-    name,
-    sort: index + 1,
-    values: propertyValues[name].map((value, valueIndex) => ({ name: value, sort: valueIndex + 1 }))
-  }))
-
   const goods: GoodsInput[] = []
-  for (let i = 0; i < 25; i++) {
-    const base = productNames[i % productNames.length]
+  for (let i = 0; i < goodsCount; i++) {
+    const base = productNames[i % productNames.length] || '商品'
     goods.push({
       categoryId: (i % categoryNames.length) + 1,
-      name: `${categoryNames[i % categoryNames.length]}${base} ${i + 1}`,
-      characteristic: '家具商城种子数据',
-      pic: '/static/placeholder.svg',
-      picsJson: JSON.stringify(['/static/placeholder.svg']),
-      price: 199 + i * 10,
-      originalPrice: 299 + i * 10,
-      stock: 20,
+      name: `${categoryNames[i % categoryNames.length] || '分类'}${base} ${i + 1}${nameSuffix}`,
+      characteristic,
+      pic: picture,
+      picsJson: JSON.stringify([picture]),
+      price: priceBase + i * priceStep,
+      originalPrice: priceBase + originalMarkup + i * priceStep,
+      stock,
       status: 'ON',
-      extJson: JSON.stringify([{ name: '产地', value: '佛山' }]),
+      extJson: JSON.stringify([{ name: originLabel, value: origin }]),
       properties
     })
   }
@@ -57,20 +88,21 @@ export function buildSeedData(): SeedData {
     goods,
     properties,
     config: {
-      mallName: '家具商城',
-      hotSearchWords: '沙发,床垫,衣柜,餐桌,书桌',
-      shareTitle: '家具商城'
+      mallName: text('mallName', config),
+      hotSearchWords: text('hotSearchWords', config),
+      shareTitle: text('shareTitle', config)
     }
   }
 }
 
 export async function seedDatabase(prismaClient: PrismaClient): Promise<void> {
-  const data = buildSeedData()
+  const config = await getMallConfig({ findMany: () => prismaClient.mallConfig.findMany() })
+  const data = buildSeedData(config)
 
   for (const [index, category] of data.categories.entries()) {
     await prismaClient.category.upsert({
       where: { id: index + 1 },
-      update: category,
+      update: {},
       create: { id: index + 1, ...category }
     })
   }
@@ -79,11 +111,11 @@ export async function seedDatabase(prismaClient: PrismaClient): Promise<void> {
     const { properties, ...rest } = goods
     await prismaClient.goods.upsert({
       where: { id: index + 1 },
-      update: { ...rest, categoryId: (index % categoryNames.length) + 1 },
+      update: {},
       create: {
         ...rest,
         id: index + 1,
-        categoryId: (index % categoryNames.length) + 1,
+        categoryId: (index % data.categories.length) + 1,
         properties: {
           create: properties.map(property => ({
             name: property.name,
@@ -95,19 +127,12 @@ export async function seedDatabase(prismaClient: PrismaClient): Promise<void> {
     })
   }
 
-  await prismaClient.mallConfig.upsert({
-    where: { key: 'mallName' },
-    update: { value: data.config.mallName },
-    create: { key: 'mallName', value: data.config.mallName }
-  })
-  await prismaClient.mallConfig.upsert({
-    where: { key: 'hotSearchWords' },
-    update: { value: data.config.hotSearchWords },
-    create: { key: 'hotSearchWords', value: data.config.hotSearchWords }
-  })
-  await prismaClient.mallConfig.upsert({
-    where: { key: 'shareTitle' },
-    update: { value: data.config.shareTitle },
-    create: { key: 'shareTitle', value: data.config.shareTitle }
-  })
+  // 配置只在首次初始化写入，不覆盖商家端已修改的值
+  for (const [key, value] of Object.entries(data.config)) {
+    await prismaClient.mallConfig.upsert({
+      where: { key },
+      update: {},
+      create: { key, value }
+    })
+  }
 }

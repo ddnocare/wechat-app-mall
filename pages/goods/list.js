@@ -1,8 +1,13 @@
 const WXAPI = require('apifm-wxapi')
 const TOOLS = require('../../utils/tools.js') // TOOLS.showTabBarBadge();
+const CC = require('../../utils/config-center.js')
 
 Page({
   data: {
+    sorts: CC.get('goodsSorts', [
+      { key: 'default', name: '综合' }, { key: 'addedDown', name: '新品' },
+      { key: 'ordersDown', name: '销量' }, { key: 'priceUp', name: '价格' }
+    ]),
     listType: 1,
     name: '',
     orderBy: '',
@@ -21,9 +26,9 @@ Page({
     })
     this.search()
     this.readConfigVal()
-    getApp().configLoadOK = () => {
-      this.readConfigVal()
-    }
+    CC.refresh(this, get => this.setData({
+      sorts: get('goodsSorts', this.data.sorts)
+    }))
   },
 
   onShow: function () {

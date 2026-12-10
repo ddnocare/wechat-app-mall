@@ -1,6 +1,7 @@
 const CONFIG = require('../../config.js')
 const WXAPI = require('apifm-wxapi')
 const AUTH = require('../../utils/auth')
+const CC = require('../../utils/config-center.js')
 
 Date.prototype.format = function(format) {
   var date = {
@@ -44,6 +45,7 @@ Page({
     curCouponShowText: '请选择使用优惠券', // 当前选择使用的优惠券
     couponUseMultiple: CONFIG.couponUseMultiple || false, // 是否允许使用多张优惠券
     peisongType: 'kd', // 配送方式 kd,zq 分别表示快递/到店自取
+    deliveryMethods: CC.get('deliveryMethods', [{ label: '快递', value: 'kd' }, { label: '到店自取', value: 'zq' }]),
     remark: '',
     shopIndex: -1,
     pageIsEnd: false,
@@ -150,6 +152,10 @@ Page({
     } else {
       //购物车下单
       var res = await WXAPI.shippingCarInfo(token)
+      if (res.code != 0) {
+        wx.showModal({ title: '错误', content: res.msg || '购物车加载失败', showCancel: false })
+        return
+      }
       shopList = res.data.shopList
       if (res.code == 0) {
         goodsList = res.data.items.filter(ele => {
@@ -207,6 +213,9 @@ Page({
   },
 
   onLoad(e) {
+    CC.refresh(this, get => this.setData({
+      deliveryMethods: get('deliveryMethods', this.data.deliveryMethods)
+    }))
     const nowDate = new Date();
     let _data = {
       isNeedLogistics: 1,

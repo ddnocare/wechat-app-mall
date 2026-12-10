@@ -20,6 +20,7 @@
 </template>
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
+import { ElMessage } from 'element-plus'
 import { apiClient } from '../api/client'
 
 const users = ref<any[]>([])
@@ -27,22 +28,40 @@ const username = ref('')
 const password = ref('')
 
 async function load() {
-  users.value = (await apiClient.get('/admin/admin-users')).data.data
+  try {
+    users.value = (await apiClient.get('/admin/admin-users')).data.data
+  } catch {
+    ElMessage.error('加载管理员列表失败')
+  }
 }
 
 async function create() {
-  await apiClient.post('/admin/admin-users', {
-    username: username.value,
-    password: password.value
-  })
-  await load()
+  if (username.value.trim().length < 3 || password.value.length < 8) {
+    ElMessage.warning('账号至少 3 位，密码至少 8 位')
+    return
+  }
+  try {
+    await apiClient.post('/admin/admin-users', {
+      username: username.value,
+      password: password.value
+    })
+    username.value = ''
+    password.value = ''
+    await load()
+  } catch (error: any) {
+    ElMessage.error(error.response?.data?.message ?? '创建失败')
+  }
 }
 
 async function toggle(row: any) {
-  await apiClient.put(`/admin/admin-users/${row.id}/status`, {
-    status: row.status === 'NORMAL' ? 'DISABLED' : 'NORMAL'
-  })
-  await load()
+  try {
+    await apiClient.put(`/admin/admin-users/${row.id}/status`, {
+      status: row.status === 'NORMAL' ? 'DISABLED' : 'NORMAL'
+    })
+    await load()
+  } catch (error: any) {
+    ElMessage.error(error.response?.data?.message ?? '状态更新失败')
+  }
 }
 
 onMounted(load)

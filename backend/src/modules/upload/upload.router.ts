@@ -6,6 +6,7 @@ import multer from 'multer'
 import { AppError } from '../../errors.js'
 import { loadConfig } from '../../config.js'
 import { requireAdmin } from '../../middleware/auth.js'
+import { auditService } from '../audit/audit.service.js'
 
 export const uploadRouter = Router()
 
@@ -51,6 +52,7 @@ uploadRouter.post('/admin/upload', requireAdmin, upload.single('file'), async (r
       fs.unlinkSync(req.file.path)
       throw new AppError('E_UPLOAD_FAILED', '文件内容不是有效图片', 400)
     }
+    await auditService.log('ADMIN', req.user!.sub, 'upload.image', req.file.filename)
     res.json({ code: 0, message: 'ok', data: { url: `/uploads/${req.file.filename}` } })
   } catch (err) {
     if (req.file && fs.existsSync(req.file.path)) fs.unlinkSync(req.file.path)

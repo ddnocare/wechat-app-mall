@@ -2,6 +2,7 @@ const WXAPI = require('apifm-wxapi')
 const TOOLS = require('../../utils/tools.js')
 const AUTH = require('../../utils/auth')
 const CONFIG = require('../../config.js')
+const CC = require('../../utils/config-center.js')
 import Poster from 'wxa-plugin-canvas/poster/poster'
 
 Page({
@@ -1223,8 +1224,8 @@ Page({
   },
   customerService() {
     wx.openCustomerServiceChat({
-      extInfo: {url: wx.getStorageSync('customerServiceChatUrl')},
-      corpId: wx.getStorageSync('customerServiceChatCorpId'),
+      extInfo: {url: CC.get('customerServiceChatUrl', wx.getStorageSync('customerServiceChatUrl'))},
+      corpId: CC.get('customerServiceChatCorpId', wx.getStorageSync('customerServiceChatCorpId')),
       showMessageCard: true,
       sendMessageTitle: this.data.goodsDetail.basicInfo.name,
       sendMessagePath: '/pages/goods-details/index?id=' + this.data.goodsDetail.basicInfo.id,

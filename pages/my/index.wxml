@@ -49,7 +49,7 @@
             </view>
             <view class="vip-text-info">
               <view class="vip-name-row">
-                <text class="vip-level-name">{{ apiUserInfoMap.userLevel.name }}</text>
+                <text class="vip-level-name">{{ vipLevelConfig[apiUserInfoMap.userLevel.level] ? vipLevelConfig[apiUserInfoMap.userLevel.level].name : apiUserInfoMap.userLevel.name }}</text>
                 <text class="vip-level-tag">VIP{{ apiUserInfoMap.userLevel.level || '' }}</text>
               </view>
               <view class="vip-desc">专属特权 · 尊享服务</view>

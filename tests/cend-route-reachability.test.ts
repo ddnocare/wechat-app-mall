@@ -25,8 +25,8 @@ describe('C-end route reachability', () => {
       const relative = file.slice(root.length + 1).replace(/\\/g, '/').replace(/\.js$/, '')
       if (!registered.has(relative)) continue
       const source = readFileSync(file, 'utf8')
-      for (const match of source.matchAll(/['"`](\/(?:pages|packageStreamMedia|packageCps|packageFx)\/[^'"`?]+)['"`]/g)) {
-        const target = match[1].replace(/^\//, '').replace(/\/$/, '')
+      for (const match of source.matchAll(/['"`](\/(?:pages|packageStreamMedia|packageCps|packageFx)\/[^'"`]+)['"`]/g)) {
+        const target = match[1].split('?')[0].replace(/^\//, '').replace(/\/$/, '')
         if (!registered.has(target)) leaks.push(`${relative} -> ${match[1]}`)
       }
     }

@@ -1,7 +1,11 @@
 <template>
   <el-form class="form" :model="form" label-width="100px">
     <h2>{{ id ? '编辑商品' : '新增商品' }}</h2>
-    <el-form-item label="分类ID"><el-input-number v-model="form.categoryId" :min="1" /></el-form-item>
+    <el-form-item label="分类">
+      <el-select v-model="form.categoryId" style="width: 260px">
+        <el-option v-for="c in categories" :key="c.id" :label="c.name" :value="c.id" />
+      </el-select>
+    </el-form-item>
     <el-form-item label="名称"><el-input v-model="form.name" /></el-form-item>
     <el-form-item label="卖点"><el-input v-model="form.characteristic" /></el-form-item>
     <el-form-item label="主图">
@@ -26,6 +30,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { ElMessage } from 'element-plus'
 import { apiClient } from '../api/client'
 
 const route = useRoute()
@@ -45,12 +50,8 @@ const form = ref({
   extJson: null
 })
 
-const propertiesJson = ref(JSON.stringify([
-  { name: '尺寸', sort: 1, values: [{ name: '双人位', sort: 1 }] },
-  { name: '材质', sort: 2, values: [{ name: '布艺', sort: 1 }] },
-  { name: '颜色', sort: 3, values: [{ name: '米白', sort: 1 }] },
-  { name: '风格', sort: 4, values: [{ name: '北欧', sort: 1 }] }
-], null, 2))
+const categories = ref<Array<{ id: number; name: string }>>([])
+const propertiesJson = ref('[]')
 
 async function uploadPic(event: Event) {
   const input = event.target as HTMLInputElement
@@ -58,27 +59,55 @@ async function uploadPic(event: Event) {
   if (!file) return
   const formData = new FormData()
   formData.append('file', file)
-  const res = await apiClient.post('/admin/upload', formData)
-  form.value.pic = res.data.data.url
-  form.value.picsJson = JSON.stringify([form.value.pic])
+  try {
+    const res = await apiClient.post('/admin/upload', formData)
+    form.value.pic = res.data.data.url
+    form.value.picsJson = JSON.stringify([form.value.pic])
+  } catch (error: any) {
+    ElMessage.error(error.response?.data?.message ?? '图片上传失败')
+  }
 }
 
 async function save() {
-  const payload = { ...form.value, properties: JSON.parse(propertiesJson.value) }
-  if (id.value) await apiClient.put(`/admin/goods/${id.value}`, payload)
-  else await apiClient.post('/admin/goods', payload)
-  await router.push('/goods')
+  if (!form.value.name.trim()) {
+    ElMessage.warning('请填写商品名称')
+    return
+  }
+  let properties: unknown
+  try {
+    properties = JSON.parse(propertiesJson.value)
+    if (!Array.isArray(properties)) throw new Error('规格必须是数组')
+  } catch {
+    ElMessage.error('规格配置不是合法 JSON 数组')
+    return
+  }
+  try {
+    const payload = { ...form.value, properties }
+    if (id.value) await apiClient.put(`/admin/goods/${id.value}`, payload)
+    else await apiClient.post('/admin/goods', payload)
+    await router.push('/goods')
+  } catch (error: any) {
+    ElMessage.error(error.response?.data?.message ?? '保存失败')
+  }
 }
 
 onMounted(async () => {
-  if (id.value) {
-    const data = (await apiClient.get('/admin/goods')).data.data.find(
-      (item: any) => String(item.id) === id.value
-    )
-    if (data) {
-      form.value = { ...form.value, ...data }
-      propertiesJson.value = JSON.stringify(data.properties ?? [], null, 2)
+  try {
+    categories.value = (await apiClient.get('/admin/categories')).data.data
+    const config = (await apiClient.get('/config/mall')).data.data
+    if (categories.value.length && !id.value) form.value.categoryId = categories.value[0].id
+    if (!id.value && config.propertyDict) propertiesJson.value = JSON.stringify(config.propertyDict, null, 2)
+    if (id.value) {
+      const data = (await apiClient.get('/admin/goods')).data.data.find(
+        (item: any) => String(item.id) === id.value
+      )
+      if (data) {
+        form.value = { ...form.value, ...data }
+        propertiesJson.value = JSON.stringify(data.properties ?? [], null, 2)
+      }
     }
+  } catch {
+    ElMessage.error('加载商品数据失败')
   }
 })
 </script>

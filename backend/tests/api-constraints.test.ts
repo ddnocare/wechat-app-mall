@@ -17,7 +17,8 @@ vi.mock('../src/prisma.js', () => ({
     user: { findUnique: vi.fn(), create: vi.fn() },
     order: { findMany: vi.fn(), findUnique: vi.fn(), findFirst: vi.fn(), create: vi.fn(), update: vi.fn(), updateMany: vi.fn() },
     orderItem: { count: vi.fn() },
-    propertyValue: { findFirst: vi.fn() },
+    propertyValue: { findFirst: vi.fn(), deleteMany: vi.fn() },
+    property: { deleteMany: vi.fn() },
     auditLog: { create: vi.fn(), findMany: vi.fn(), count: vi.fn() }
   }
 }))
@@ -154,6 +155,93 @@ describe('api constraints', () => {
     expect(db.auditLog.create).toHaveBeenCalledWith({
       data: { actorType: 'ADMIN', actorId: 1, action: 'admin_user.create', target: 'manager' }
     })
+  })
+
+  it('updates goods properties inside a transaction', async () => {
+    const res = await request(app)
+      .put('/api/v1/admin/goods/1')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        categoryId: 1, name: '沙发', characteristic: '', pic: '', picsJson: '[]',
+        price: 100, originalPrice: null, stock: 5, status: 'DRAFT', extJson: null,
+        properties: [{ name: '颜色', sort: 1, values: [{ name: '米白', sort: 1 }] }]
+      })
+    expect(res.status).toBe(200)
+    expect(db.$transaction).toHaveBeenCalledTimes(1)
+    expect(db.propertyValue.deleteMany).toHaveBeenCalledWith({ where: { property: { goodsId: 1 } } })
+    expect(db.property.deleteMany).toHaveBeenCalledWith({ where: { goodsId: 1 } })
+  })
+
+  it('does not return passwordHash when creating an admin', async () => {
+    db.adminUser.create.mockResolvedValue({ id: 3, username: 'manager', passwordHash: 'secret-hash', status: 'NORMAL' })
+    const res = await request(app)
+      .post('/api/v1/admin/admin-users')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ username: 'manager', password: 'password123' })
+    expect(res.status).toBe(200)
+    expect(res.body.data).not.toHaveProperty('passwordHash')
+  })
+
+  it('rejects oversized order item lists', async () => {
+    const res = await request(app)
+      .post('/api/v1/orders/demo')
+      .set('Authorization', `Bearer ${userToken}`)
+      .send({
+        items: Array.from({ length: 51 }, (_, i) => ({ goodsId: i + 1, qty: 1, propertyValueIds: [] })),
+        address: { name: '张三', phone: '13800000000', province: '北京', city: '北京', district: '朝阳', detail: '测试地址' },
+        remark: ''
+      })
+    expect(res.status).toBe(400)
+    expect(res.body.code).toBe('E_VALIDATION')
+  })
+
+  it('rejects overlong address fields', async () => {
+    const res = await request(app)
+      .post('/api/v1/orders/demo')
+      .set('Authorization', `Bearer ${userToken}`)
+      .send({
+        items: [{ goodsId: 1, qty: 1, propertyValueIds: [] }],
+        address: { name: '张三', phone: '13800000000', province: '北京', city: '北京', district: '朝阳', detail: 'x'.repeat(201) },
+        remark: ''
+      })
+    expect(res.status).toBe(400)
+    expect(res.body.code).toBe('E_VALIDATION')
+  })
+
+  it('rejects an admin token on user order endpoints', async () => {
+    const res = await request(app)
+      .get('/api/v1/orders')
+      .set('Authorization', `Bearer ${adminToken}`)
+    expect(res.status).toBe(403)
+    expect(res.body.code).toBe('E_UNAUTHORIZED')
+  })
+
+  it('returns 500 when an async route rejects instead of crashing the process', async () => {
+    db.mallConfig.findMany.mockRejectedValueOnce(new Error('db down'))
+    const res = await request(app).get('/api/v1/config/mall')
+    expect(res.status).toBe(500)
+    expect(res.body.code).toBe('E_INTERNAL')
+  })
+
+  it('writes audit logs for category, goods and config writes', async () => {
+    await request(app)
+      .post('/api/v1/admin/categories')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ parentId: null, name: '客厅', level: 1, sort: 0, pic: null, status: 'ON' })
+    await request(app)
+      .post('/api/v1/admin/goods')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        categoryId: 1, name: '沙发', characteristic: '', pic: '', picsJson: '[]',
+        price: 100, originalPrice: null, stock: 5, status: 'DRAFT', extJson: null, properties: []
+      })
+    await request(app)
+      .put('/api/v1/admin/config/mall/mallName')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ value: '新商城' })
+
+    const actions = db.auditLog.create.mock.calls.map((call: any) => call[0].data.action)
+    expect(actions).toEqual(expect.arrayContaining(['category.create', 'goods.create', 'config.update']))
   })
 
   it('creates demo orders inside a transaction', async () => {

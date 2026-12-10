@@ -1,5 +1,6 @@
 const WXAPI = require('apifm-wxapi')
 const AUTH = require('../../utils/auth')
+const CC = require('../../utils/config-center.js')
 
 Page({
 
@@ -7,7 +8,8 @@ Page({
    * 页面的初始数据
    */
   data: {
-    balance: 0.00
+    balance: 0.00,
+    withdrawRules: CC.get('withdrawRules', '每日最多可申请3次提现')
   },
 
   /**

@@ -1,5 +1,6 @@
 const WXAPI = require('apifm-wxapi')
 const AUTH = require('../../utils/auth')
+const CC = require('../../utils/config-center.js')
 
 Page({
 
@@ -13,7 +14,7 @@ Page({
     score_sign_continuous: 0,
     cashlogs: undefined,
 
-    tabs: ["资金明细", "提现记录", "押金记录"],
+    tabs: CC.get('assetTabs', ["资金明细", "提现记录", "押金记录"]),
     activeIndex: 0,
     sliderOffset: 0,
     sliderLeft: 0,
@@ -29,11 +30,11 @@ Page({
     if (withdrawal == '1') {
       this.setData({
         withdrawal,
-        tabs: ["资金明细", "提现记录", "押金记录"]
+        tabs: CC.get('assetTabs', ["资金明细", "提现记录", "押金记录"])
       })
     } else {
       this.setData({
-        tabs: ["资金明细", "押金记录"]
+        tabs: CC.get('assetTabs', ["资金明细", "提现记录", "押金记录"]).filter(name => name !== '提现记录')
       })
     }
     AUTH.checkHasLogined().then(isLogined => {

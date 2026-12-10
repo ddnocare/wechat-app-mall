@@ -16,8 +16,12 @@ export function loadConfig(): AppConfig {
   if (WEAK_JWT_SECRETS.has(jwtSecret) || jwtSecret.length < 16) {
     throw new AppError('E_CONFIG_INVALID', 'JWT_SECRET 必须是至少 16 位的随机字符串，且不能是示例值', 500)
   }
+  const port = Number(process.env.PORT ?? 3000)
+  if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    throw new AppError('E_CONFIG_INVALID', 'PORT 必须是 1-65535 之间的整数', 500)
+  }
   return {
-    port: Number(process.env.PORT ?? 3000),
+    port,
     databaseUrl: process.env.DATABASE_URL ?? '',
     jwtSecret,
     corsOrigin: process.env.CORS_ORIGIN ?? 'http://localhost:5173',

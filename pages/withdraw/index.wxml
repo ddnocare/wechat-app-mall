@@ -7,7 +7,7 @@
         <text class="balance-symbol">¥</text>
         <text class="balance-value">{{ balance }}</text>
       </view>
-      <view class="balance-tips">提现将在1-3个工作日内到账</view>
+      <view class="balance-tips">{{withdrawRules}}</view>
     </view>
   </view>
 
@@ -68,7 +68,7 @@
     </view>
     <view class="tips-content">
       <view class="tips-item">• 提现金额将原路返回至您的账户</view>
-      <view class="tips-item">• 每日最多可申请3次提现</view>
+      <view class="tips-item">• {{withdrawRules}}</view>
       <view class="tips-item">• 如有疑问请联系客服</view>
     </view>
   </view>

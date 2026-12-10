@@ -1,11 +1,12 @@
 const WXAPI = require('apifm-wxapi')
 const AUTH = require('../../utils/auth')
+const CC = require('../../utils/config-center.js')
 
 // Json记录的 type 命名空间（所有清单类型统一前缀，便于管理）
 const TYPE_PREFIX = 'qingdan_'
 
-// 5 种清单类型配置
-const CATEGORY_CONFIG = [
+// 清单类型配置：优先商家配置，本地数组仅离线兜底
+const FALLBACK_CATEGORIES = [
   {
     key: 'todo',
     type: TYPE_PREFIX + 'todo',
@@ -58,13 +59,15 @@ const CATEGORY_CONFIG = [
   }
 ]
 
+function readCategories(get) { return get('qingdanCategories', FALLBACK_CATEGORIES) }
+
 Page({
   data: {
     // 分类配置
-    categories: CATEGORY_CONFIG,
-    currentType: TYPE_PREFIX + 'todo', // 默认选中第一项
+    categories: readCategories(CC.get),
+    currentType: TYPE_PREFIX + 'todo',
     currentKey: 'todo',
-    currentCategory: CATEGORY_CONFIG[0],
+    currentCategory: null,
 
     // 列表数据
     list: [],           // 当前类型下的全部记录
@@ -103,17 +106,20 @@ Page({
   },
 
   onLoad(options) {
-    // 支持从入口直接打开特定分类，例如 my 页面跳转时传 type=shopping
-    if (options && options.type) {
-      const idx = CATEGORY_CONFIG.findIndex(c => c.key === options.type)
-      if (idx >= 0) {
-        this.setData({
-          currentKey: CATEGORY_CONFIG[idx].key,
-          currentType: CATEGORY_CONFIG[idx].type,
-          currentCategory: CATEGORY_CONFIG[idx]
-        })
-      }
-    }
+    this.entryKey = options && options.type ? options.type : ''
+    CC.refresh(this, get => this.applyCategories(readCategories(get)))
+  },
+  applyCategories(categories) {
+    const list = Array.isArray(categories) && categories.length ? categories : FALLBACK_CATEGORIES
+    const wanted = this.data.currentKey || this.entryKey || (list[0] && list[0].key)
+    const current = list.find(c => c.key === wanted) || list[0]
+    this.setData({
+      categories: list,
+      currentKey: current ? current.key : '',
+      currentType: current ? current.type : '',
+      currentCategory: current || null
+    })
+    this.loadOverview()
   },
 
   onShow() {
@@ -147,11 +153,11 @@ Page({
   async loadOverview() {
     const token = wx.getStorageSync('token')
     const results = await Promise.all(
-      CATEGORY_CONFIG.map(c =>
+      this.data.categories.map(c =>
         WXAPI.jsonListV3({ token, type: c.type, page: 1, pageSize: 1 })
       )
     )
-    const overview = CATEGORY_CONFIG.map((c, i) => {
+    const overview = this.data.categories.map((c, i) => {
       const res = results[i]
       const total = (res && res.code == 0 && res.data && res.data.totalRow) ? res.data.totalRow : 0
       return Object.assign({}, c, { total })
@@ -162,12 +168,12 @@ Page({
   // 切换分类
   switchCategory(e) {
     const key = e.currentTarget.dataset.key
-    const idx = CATEGORY_CONFIG.findIndex(c => c.key === key)
+    const idx = this.data.categories.findIndex(c => c.key === key)
     if (idx < 0) return
     this.setData({
       currentKey: key,
-      currentType: CATEGORY_CONFIG[idx].type,
-      currentCategory: CATEGORY_CONFIG[idx],
+      currentType: this.data.categories[idx].type,
+      currentCategory: this.data.categories[idx],
       keyword: '',
       list: [],
       displayList: [],
@@ -336,8 +342,9 @@ Page({
       catKey: c.key,
     }
     // 不同分类记录差异化字段
-    if (c.key === 'shopping') jsonData.qty = this.data.form.qty || 1
-    if (c.key === 'movie') jsonData.rating = this.data.form.rating || 0
+    const fields = c.fields || []
+    if (fields.indexOf('qty') >= 0) jsonData.qty = this.data.form.qty || 1
+    if (fields.indexOf('rating') >= 0) jsonData.rating = this.data.form.rating || 0
 
     wx.showLoading({ title: '保存中', mask: true })
     const postData = {

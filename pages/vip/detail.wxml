@@ -19,7 +19,7 @@
         <view class="benefit-icon">
           <van-icon name="discount" color="#667eea" size="32px" />
         </view>
-        <text class="benefit-title">购物折扣</text>
+        <text class="benefit-title">{{benefitTitles[0] || '购物折扣'}}</text>
         <text class="benefit-value">{{levelDetail.info.rebate}}折</text>
       </view>
       
@@ -27,7 +27,7 @@
         <view class="benefit-icon">
           <van-icon name="gift-o" color="#667eea" size="32px" />
         </view>
-        <text class="benefit-title">升级赠送</text>
+        <text class="benefit-title">{{benefitTitles[1] || '升级赠送'}}</text>
         <text class="benefit-value">{{levelDetail.info.upgradeSendScore}}积分</text>
       </view>
       
@@ -35,7 +35,7 @@
         <view class="benefit-icon">
           <van-icon name="gold-coin-o" color="#667eea" size="32px" />
         </view>
-        <text class="benefit-title">每月赠送</text>
+        <text class="benefit-title">{{benefitTitles[2] || '每月赠送'}}</text>
         <text class="benefit-value">{{levelDetail.info.sendPerMonthScore}}积分</text>
       </view>
       
@@ -43,7 +43,7 @@
         <view class="benefit-icon">
           <van-icon name="coupon-o" color="#667eea" size="32px" />
         </view>
-        <text class="benefit-title">专享优惠券</text>
+        <text class="benefit-title">{{benefitTitles[3] || '专享优惠券'}}</text>
         <text class="benefit-value">每月赠送</text>
       </view>
     </view>

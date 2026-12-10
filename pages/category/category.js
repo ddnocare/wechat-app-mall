@@ -2,6 +2,7 @@ const WXAPI = require('apifm-wxapi')
 const AUTH = require('../../utils/auth')
 const TOOLS = require('../../utils/tools.js') // TOOLS.showTabBarBadge();
 const CONFIG = require('../../config.js')
+const CC = require('../../utils/config-center.js')
 
 Page({
   /**
@@ -218,13 +219,13 @@ Page({
   },
   onShareAppMessage() {    
     return {
-      title: '"' + wx.getStorageSync('mallName') + '" ' + wx.getStorageSync('share_profile'),
+      title: '"' + CC.get('mallName', wx.getStorageSync('mallName')) + '" ' + CC.get('shareTitle', wx.getStorageSync('share_profile')),
       path: '/pages/index/index?inviter_id=' + wx.getStorageSync('uid')
     }
   },
   onShareTimeline() {    
     return {
-      title: '"' + wx.getStorageSync('mallName') + '" ' + wx.getStorageSync('share_profile'),
+      title: '"' + CC.get('mallName', wx.getStorageSync('mallName')) + '" ' + CC.get('shareTitle', wx.getStorageSync('share_profile')),
       query: '',
       imageUrl: this.data.goodsDetail.basicInfo.pic
     }

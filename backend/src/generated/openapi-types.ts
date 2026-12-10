@@ -43,6 +43,7 @@ export type ApiErrorCode =
   | 'E_CONFIG_KEY_UNKNOWN'
   | 'E_DB_DUPLICATE'
   | 'E_GOODS_IN_USE'
+  | 'E_GOODS_NOT_FOUND'
   | 'E_GOODS_OFFLINE'
   | 'E_INTERNAL'
   | 'E_INVALID_PRICE'

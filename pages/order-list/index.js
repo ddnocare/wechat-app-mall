@@ -1,18 +1,22 @@
 const WXAPI = require('apifm-wxapi')
 const CONFIG = require('../../config.js')
+const CC = require('../../utils/config-center.js')
 
 Page({
   data: {
     page: 1,
     customerServiceType: CONFIG.customerServiceType,
     tabIndex: 0,
-    statusType: [
-      { status: 9999, label: '全部' },
-      { status: 0, label: '待付款' },
-      { status: 1, label: '待发货' },
-      { status: 2, label: '待收货' },
-      { status: 3, label: '待评价' }
-    ],
+    statusType: (function () {
+      const dict = CC.get('orderStatusDict', { CREATED: '待发货', CANCELLED: '已取消', SHIPPED: '已发货', DONE: '已完成', UNPAID: '待付款', TO_COMMENT: '待评价' })
+      return [
+        { status: 9999, label: '全部' },
+        { status: 0, label: dict.UNPAID || '待付款' },
+        { status: 1, label: dict.CREATED || '待发货' },
+        { status: 2, label: dict.SHIPPED || '待收货' },
+        { status: 3, label: dict.TO_COMMENT || '待评价' }
+      ]
+    })(),
     status: 9999,
     badges: [0, 0, 0, 0, 0],
     orderList: null,
@@ -82,8 +86,8 @@ Page({
 
   customerService() {
     wx.openCustomerServiceChat({
-      extInfo: { url: wx.getStorageSync('customerServiceChatUrl') },
-      corpId: wx.getStorageSync('customerServiceChatCorpId'),
+      extInfo: { url: CC.get('customerServiceChatUrl', wx.getStorageSync('customerServiceChatUrl')) },
+      corpId: CC.get('customerServiceChatCorpId', wx.getStorageSync('customerServiceChatCorpId')),
       showMessageCard: true,
       success() {},
       fail() {

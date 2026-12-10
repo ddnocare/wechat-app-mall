@@ -101,11 +101,8 @@
       <van-cell wx:elif="{{deliveryMode == 'optional' && shopCarType == 0 && isNeedLogistics > 0}}" title="配送方式">
         <view slot="">
           <radio-group bindchange="radioChange">
-            <label class="radio">
-              <radio value="kd" checked="{{peisongType == 'kd'}}" /> 快递
-            </label>
-            <label class="radio">
-              <radio value="zq" checked="{{peisongType == 'zq'}}" /> 到店自取
+            <label class="radio" wx:for="{{deliveryMethods}}" wx:key="value">
+              <radio value="{{item.value}}" checked="{{peisongType == item.value}}" /> {{item.label}}
             </label>
           </radio-group>
         </view>

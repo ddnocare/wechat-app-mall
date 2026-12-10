@@ -85,11 +85,11 @@ module.exports = {
   <image wx:if="{{ adPositionIndexLivePic }}" class="jd-live-banner" src="{{ adPositionIndexLivePic.val }}" mode="widthFix" bindtap="clickAdPositionIndexLive"></image>
   
   <!-- 秒杀开始 -->
-  <block wx:if="{{miaoshaGoods && miaoshaGoods.length > 0}}">
+  <block wx:if="{{sections.miaosha.enabled !== false && miaoshaGoods && miaoshaGoods.length > 0}}">
     <view class="jd-section-header">
       <view class="jd-section-title">
         <image class="jd-section-icon" src="../../images/home/miaosha.png"></image>
-        <text class="jd-section-name">限时秒杀</text>
+        <text class="jd-section-name">{{sections.miaosha.title || '限时秒杀'}}</text>
       </view>
       <!-- <view class="jd-section-more">更多 ></view> -->
     </view>
@@ -159,11 +159,11 @@ module.exports = {
 
   
   <!-- 爆品推荐开始 -->
-  <block wx:if="{{goodsRecommend.length > 0}}">
+  <block wx:if="{{sections.recommend.enabled !== false && goodsRecommend.length > 0}}">
     <view class="jd-section-header">
       <view class="jd-section-title">
         <image class="jd-section-icon" src="../../images/home/recommend.png"></image>
-        <text class="jd-section-name">爆品推荐</text>
+        <text class="jd-section-name">{{sections.recommend.title || '爆品推荐'}}</text>
       </view>
       <view class="jd-section-more" bind:tap="moretuijian">更多 ></view>
     </view>
@@ -282,11 +282,11 @@ module.exports = {
   <!-- 分类专区结束 -->
   
   <!-- 砍价开始 -->
-  <block wx:if="{{kanjiaList.length > 0}}">
+  <block wx:if="{{sections.kanjia.enabled !== false && kanjiaList.length > 0}}">
     <view class="jd-section-header">
       <view class="jd-section-title">
         <image class="jd-section-icon" src="../../images/home/kanjia.png"></image>
-        <text class="jd-section-name">疯狂砍价</text>
+        <text class="jd-section-name">{{sections.kanjia.title || '疯狂砍价'}}</text>
       </view>
       <view class="jd-section-more">更多 ></view>
     </view>
@@ -315,11 +315,11 @@ module.exports = {
   </block>
   <!-- 砍价结束 -->
   <!-- 拼团开始 -->
-  <block wx:if="{{pingtuanList.length > 0}}">
+  <block wx:if="{{sections.pingtuan.enabled !== false && pingtuanList.length > 0}}">
     <view class="jd-section-header">
       <view class="jd-section-title">
         <image class="jd-section-icon" src="../../images/home/pingtuan.png"></image>
-        <text class="jd-section-name">全民拼团</text>
+        <text class="jd-section-name">{{sections.pingtuan.title || '全民拼团'}}</text>
       </view>
       <view class="jd-section-more">更多 ></view>
     </view>
@@ -353,7 +353,7 @@ module.exports = {
   <view class="jd-section-header">
     <view class="jd-section-title">
       <image class="jd-section-icon" src="../../images/home/goodslist.png"></image>
-      <text class="jd-section-name">为你推荐</text>
+      <text class="jd-section-name">{{sections.more.title || '为你推荐'}}</text>
     </view>
   </view>
   <view class="jd-goods-grid">

@@ -2,6 +2,7 @@ const WXAPI = require('apifm-wxapi')
 const AUTH = require('../../utils/auth')
 const TOOLS = require('../../utils/tools.js')
 const CONFIG = require('../../config.js')
+const CC = require('../../utils/config-center.js')
 
 Page({
   data: {
@@ -19,13 +20,13 @@ Page({
     cardsExpanded: false,
     myCards: [],
     apiUserInfoMap: { base: {} },
-    vipLevelConfig: {
+    vipLevelConfig: CC.get('vipLevels', {
       1: { icon: '🥇', name: '黄金会员' },
       2: { icon: '💎', name: '白金会员' },
       3: { icon: '💠', name: '钻石会员' },
       4: { icon: '👑', name: '至尊会员' },
       5: { icon: '🔱', name: '皇冠会员' }
-    }
+    })
   },
 
   onLoad() {
@@ -48,7 +49,7 @@ Page({
   },
 
   readConfigVal() {
-    this.setData({ customerServiceType: CONFIG.customerServiceType })
+    this.setData({ customerServiceType: CC.get('customerServiceType', CONFIG.customerServiceType) })
   },
 
   async getUserApiInfo() {
@@ -107,8 +108,8 @@ Page({
 
   customerService() {
     wx.openCustomerServiceChat({
-      extInfo: { url: wx.getStorageSync('customerServiceChatUrl') },
-      corpId: wx.getStorageSync('customerServiceChatCorpId'),
+      extInfo: { url: CC.get('customerServiceChatUrl', wx.getStorageSync('customerServiceChatUrl')) },
+      corpId: CC.get('customerServiceChatCorpId', wx.getStorageSync('customerServiceChatCorpId')),
       success() {},
       fail() {
         wx.showToast({ title: '客服暂不可用', icon: 'none' })

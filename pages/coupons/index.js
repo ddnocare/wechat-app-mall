@@ -1,8 +1,9 @@
 const WXAPI = require('apifm-wxapi')
 const AUTH = require('../../utils/auth')
+const CC = require('../../utils/config-center.js')
 Page({
   data: {
-    tabs: ['可领', '已领', '失效', '口令'],
+    tabs: CC.get('couponTabs', ['可领', '已领', '失效', '口令']),
     activeIndex: 0,
 
     showPwdPop: false

@@ -1,5 +1,6 @@
 const WXAPI = require('apifm-wxapi')
 const APP = getApp()
+const CC = require('../../utils/config-center.js')
 // fixed首次打开不显示标题的bug
 APP.configLoadOK = () => {
   
@@ -8,7 +9,7 @@ var timer
 Page({
   data: {
     active: 0,
-    tabs: ['已接单', '服务中', '全部'],
+    tabs: CC.get('deliveryOrderTabs', ['已接单', '服务中', '全部']),
   },
   onLoad: function (options) {
     this.data.status = options.status // -1 待接单订单 ； 1 待分配订单 ； 其他状态： 我的维修单

@@ -30,6 +30,31 @@ describe('adminLogin', () => {
     )).rejects.toMatchObject({ code: 'E_BAD_CREDENTIAL' })
   })
 
+  it('uses the same credential error when the account does not exist', async () => {
+    await expect(adminLogin(
+      { username: 'missing', password: 'wrong' },
+      {
+        findAdmin: async () => null,
+        compare: async () => false,
+        sign: () => 'token',
+        now: () => new Date('2026-12-07T10:00:00Z')
+      }
+    )).rejects.toMatchObject({ code: 'E_BAD_CREDENTIAL' })
+  })
+
+  it('uses the value returned by atomic failure recording', async () => {
+    await expect(adminLogin(
+      { username: 'admin', password: 'wrong' },
+      {
+        findAdmin: async () => ({ id: 1, username: 'admin', passwordHash: hash, status: 'NORMAL', failedCount: 4, lockedUntil: null, lastLoginAt: null, createdAt: new Date() }),
+        compare: async () => false,
+        sign: () => 'token',
+        now: () => new Date('2026-12-07T10:00:00Z'),
+        recordFailure: async () => 5
+      }
+    )).rejects.toMatchObject({ code: 'E_ADMIN_LOCKED' })
+  })
+
   it('throws E_ADMIN_LOCKED when locked', async () => {
     await expect(adminLogin(
       { username: 'admin', password: 'anything' },

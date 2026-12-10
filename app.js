@@ -1,5 +1,5 @@
 const WXAPI = require('apifm-wxapi')
-const CONFIG = require('config.js')
+const CONFIG = require('./config.js')
 const AUTH = require('./utils/auth')
 
 App({
@@ -10,14 +10,19 @@ App({
   },
 
   onLaunch() {
-    WXAPI.queryConfigBatch('mallName,hotSearchWords,shareTitle')
+    WXAPI.queryConfigBatch()
       .then(res => {
         if (res.code === 0 && Array.isArray(res.data)) {
-          res.data.forEach(item => wx.setStorageSync(item.key, item.value))
+          const config = {}
+          res.data.forEach(item => {
+            wx.setStorageSync(item.key, item.value)
+            config[item.key] = item.value
+          })
+          wx.setStorageSync('lb_config_center', config)
         }
-        this.configLoadOK()
+        this.onConfigLoaded()
       })
-      .catch(() => this.configLoadOK())
+      .catch(() => this.onConfigLoaded())
 
     this.initSystemInfo()
     this.checkUpdate()
@@ -26,9 +31,14 @@ App({
   onShow() {
     AUTH.checkHasLogined()
       .then(logined => logined ? { code: 0 } : AUTH.login())
-      .then(() => this.getUserApiInfo())
-      .catch(() => undefined)
+      .then(result => {
+        if (result && result.code !== 0) throw result
+        return this.getUserApiInfo()
+      })
       .then(() => this.notifyLoginOK())
+      .catch(err => {
+        if (err && err.msg) wx.showToast({ title: err.msg, icon: 'none' })
+      })
   },
 
   initSystemInfo() {
@@ -81,12 +91,13 @@ App({
     })
   },
 
-  configLoadOK() {
+  onConfigLoaded() {
     const callbacks = this.globalData.configLoadOKCallbacks || []
     this.globalData.configLoadOKCallbacks = []
     callbacks.forEach(callback => {
       if (typeof callback === 'function') callback()
     })
+    if (typeof this.configLoadOK === 'function') this.configLoadOK()
   },
 
   notifyLoginOK() {

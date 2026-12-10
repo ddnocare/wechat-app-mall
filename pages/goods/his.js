@@ -1,6 +1,7 @@
 const WXAPI = require('apifm-wxapi')
 const TOOLS = require('../../utils/tools.js')
 const dayjs = require("dayjs")
+const CC = require('../../utils/config-center.js')
 
 Page({
   data: {
@@ -10,7 +11,7 @@ Page({
     noMore: false,
     loaded: false,           // 首次加载完成标志，防止空状态闪烁
     categoryIndex: -1,
-    dayArray: ['全部', '一周内', '一月内', '半年内', '一年内'],
+    dayArray: CC.get('historyDayFilters', ['全部', '一周内', '一月内', '半年内', '一年内']),
     dayIndex: -1,
     goods: null,
     skuCurGoods: undefined,  // 传给 goods-pop，触发 SKU 弹窗
@@ -22,6 +23,9 @@ Page({
       name: options.name,
       categoryId: options.categoryId
     })
+    CC.refresh(this, get => this.setData({
+      dayArray: get('historyDayFilters', ['全部', '一周内', '一月内', '半年内', '一年内'])
+    }))
     this.search()
     this.categories()
   },
@@ -108,11 +112,9 @@ Page({
 
   dayChange(e) {
     const dayIndex = e.detail.value
-    let dateBuyBegin = ''
-    if (dayIndex == 1) dateBuyBegin = dayjs().subtract(7, 'day').format('YYYY-MM-DD')
-    if (dayIndex == 2) dateBuyBegin = dayjs().subtract(1, 'month').format('YYYY-MM-DD')
-    if (dayIndex == 3) dateBuyBegin = dayjs().subtract(6, 'month').format('YYYY-MM-DD')
-    if (dayIndex == 4) dateBuyBegin = dayjs().subtract(1, 'year').format('YYYY-MM-DD')
+    const ranges = CC.get('historyDayRanges', [0, 7, 30, 180, 365])
+    const days = dayIndex === 0 ? 0 : Number(ranges[dayIndex] || 0)
+    const dateBuyBegin = days > 0 ? dayjs().subtract(days, 'day').format('YYYY-MM-DD') : ''
     this.setData({ dayIndex, dateBuyBegin, page: 1, noMore: false })
     this.search()
   },

@@ -1,5 +1,6 @@
 const WXAPI = require('apifm-wxapi')
 const CONFIG = require('../../config.js')
+const CC = require('../../utils/config-center.js')
 Page({
   data: {
     autosize: {
@@ -10,20 +11,20 @@ Page({
     amount: 999.00,
 
     type: '0',
-    typeItems: [
+    typeItems: CC.get('refundTypes', [
       { name: '我要退款(无需退货)', value: '0', checked: true },
       { name: '我要退货退款', value: '1' },
       { name: '我要换货', value: '2' },
-    ],
+    ]),
 
     logisticsStatus:'0',
-    logisticsStatusItems: [
+    logisticsStatusItems: CC.get('refundGoodsStatus', [
       { name: '未收到货', value: '0', checked: true },
       { name: '已收到货', value: '1' }
-    ],
+    ]),
 
     reason: '不喜欢/不想要',
-    reasons: [
+    reasons: CC.get('refundReasons', [
       "不喜欢/不想要", 
       "空包裹", 
       "未按约定时间发货",
@@ -36,7 +37,7 @@ Page({
       "少件/漏发",
       "包装/商品破损",
       "发票问题",
-      ],
+      ]),
     reasonIndex: 0,
 
     files: [],
@@ -51,8 +52,14 @@ Page({
     this.setData({
       orderId: e.id,
       amount: e.amount,
-      customerServiceType: CONFIG.customerServiceType,
+      customerServiceType: CC.get('customerServiceType', CONFIG.customerServiceType),
     })
+    CC.refresh(this, get => this.setData({
+      customerServiceType: get('customerServiceType', CONFIG.customerServiceType),
+      typeItems: get('refundTypes', this.data.typeItems),
+      logisticsStatusItems: get('refundGoodsStatus', this.data.logisticsStatusItems),
+      reasons: get('refundReasons', this.data.reasons)
+    }))
     this.orderDetail()
   },
   onShow(){
@@ -287,8 +294,8 @@ Page({
   },
   customerService() {
     wx.openCustomerServiceChat({
-      extInfo: {url: wx.getStorageSync('customerServiceChatUrl')},
-      corpId: wx.getStorageSync('customerServiceChatCorpId'),
+      extInfo: {url: CC.get('customerServiceChatUrl', wx.getStorageSync('customerServiceChatUrl'))},
+      corpId: CC.get('customerServiceChatCorpId', wx.getStorageSync('customerServiceChatCorpId')),
       success: res => {},
       fail: err => {
         console.error(err)

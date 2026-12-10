@@ -1,9 +1,10 @@
 const WXAPI = require('apifm-wxapi')
 const dayjs = require("dayjs")
+const CC = require('../../utils/config-center.js')
 Page({
   data: {
     active: 0,
-    tabs: ['本月', '今天', '昨天'],
+    tabs: CC.get('deliveryTabs', ['本月', '今天', '昨天']),
     page: 1,
     month: undefined,
     today: undefined,

@@ -1,5 +1,6 @@
 const WXAPI = require('apifm-wxapi')
 const CONFIG = require('../../config.js')
+const CC = require('../../utils/config-center.js')
 
 Page({
   data: {
@@ -75,8 +76,8 @@ Page({
 
   customerService() {
     wx.openCustomerServiceChat({
-      extInfo: { url: wx.getStorageSync('customerServiceChatUrl') },
-      corpId: wx.getStorageSync('customerServiceChatCorpId'),
+      extInfo: { url: CC.get('customerServiceChatUrl', wx.getStorageSync('customerServiceChatUrl')) },
+      corpId: CC.get('customerServiceChatCorpId', wx.getStorageSync('customerServiceChatCorpId')),
       showMessageCard: true,
       success() {},
       fail() {

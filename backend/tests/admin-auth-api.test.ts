@@ -59,9 +59,11 @@ describe('admin auth api', () => {
     db.adminUser.findUnique.mockImplementation(async () => ({ ...state }))
     db.adminUser.update.mockImplementation(async ({ data }: any) => {
       if (data.failedCount !== undefined) {
-        state.failedCount = data.failedCount
-        state.lockedUntil = data.lockedUntil ? new Date(data.lockedUntil) : null
+        state.failedCount = typeof data.failedCount === 'object' && data.failedCount.increment
+          ? state.failedCount + data.failedCount.increment
+          : data.failedCount
       }
+      if (data.lockedUntil !== undefined) state.lockedUntil = data.lockedUntil ? new Date(data.lockedUntil) : null
       if (data.status) state.status = data.status
       return { ...state }
     })

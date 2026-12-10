@@ -2,25 +2,28 @@ import { Router } from 'express'
 import { z } from 'zod'
 import { prisma } from '../../prisma.js'
 import { requireAuth } from '../../middleware/auth.js'
+import { asyncHandler } from '../../middleware/async-handler.js'
+import { idSchema } from '../../validation.js'
 import { createOrderService } from './orders.service.js'
 
 export const ordersRouter = Router()
 
 const orderSchema = z.object({
   items: z.array(z.object({
-    goodsId: z.number().int(),
-    qty: z.number().int().positive(),
-    propertyValueIds: z.array(z.number().int())
-  })).min(1),
+    goodsId: z.number().int().positive(),
+    qty: z.number().int().positive().max(99),
+    propertyValueIds: z.array(z.number().int().positive()).max(20)
+      .transform(ids => Array.from(new Set(ids)))
+  })).min(1).max(50),
   address: z.object({
-    name: z.string(),
+    name: z.string().min(1).max(50),
     phone: z.string().regex(/^1\d{10}$/),
-    province: z.string(),
-    city: z.string(),
-    district: z.string(),
-    detail: z.string()
+    province: z.string().min(1).max(50),
+    city: z.string().min(1).max(50),
+    district: z.string().min(1).max(50),
+    detail: z.string().min(1).max(200)
   }),
-  remark: z.string().default('')
+  remark: z.string().max(200).default('')
 })
 
 function buildService(client: any = prisma) {
@@ -63,7 +66,7 @@ function buildService(client: any = prisma) {
   })
 }
 
-ordersRouter.use(requireAuth)
+ordersRouter.use('/orders', requireAuth)
 ordersRouter.post('/orders/demo', async (req, res, next) => {
   try {
     const input = orderSchema.parse(req.body)
@@ -73,22 +76,22 @@ ordersRouter.post('/orders/demo', async (req, res, next) => {
 })
 ordersRouter.post('/orders/:id/cancel', async (req, res, next) => {
   try {
-    const data = await prisma.$transaction(tx => buildService(tx).cancel(Number(req.params.id), req.user!.sub))
+    const data = await prisma.$transaction(tx => buildService(tx).cancel(idSchema.parse(req.params.id), req.user!.sub))
     res.json({ code: 0, message: 'ok', data })
   } catch (err) { next(err) }
 })
-ordersRouter.get('/orders', async (req, res) => {
+ordersRouter.get('/orders', asyncHandler(async (req, res) => {
   const list = await prisma.order.findMany({
     where: { userId: req.user!.sub },
     include: { items: { include: { goods: true } } }
   })
   res.json({ code: 0, message: 'ok', data: { list, total: list.length } })
-})
+}))
 
 ordersRouter.get('/orders/:id', async (req, res, next) => {
   try {
     const order = await prisma.order.findFirst({
-      where: { id: Number(req.params.id), userId: req.user!.sub },
+      where: { id: idSchema.parse(req.params.id), userId: req.user!.sub },
       include: { items: { include: { goods: true } } }
     })
     if (!order) {

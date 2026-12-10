@@ -20,6 +20,12 @@ describe('config security', () => {
     expect(() => loadConfig()).not.toThrow()
   })
 
+  it('rejects an invalid port', () => {
+    vi.stubEnv('JWT_SECRET', 'a-long-random-secret-2026-12-09')
+    vi.stubEnv('PORT', 'abc')
+    expect(() => loadConfig()).toThrow(/PORT/)
+  })
+
   it('verifies JWTs with an explicit algorithm allowlist', () => {
     const auth = readFileSync(join(__dirname, '../src/middleware/auth.ts'), 'utf8')
     expect(auth).toMatch(/algorithms:\s*\['HS256'\]/)

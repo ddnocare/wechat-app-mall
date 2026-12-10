@@ -76,10 +76,19 @@ describe('public catalog api', () => {
     }))
   })
 
-  it('returns E_GOODS_OFFLINE for missing or non-ON goods', async () => {
-    db.goods.findFirst.mockResolvedValue(null)
+  it('returns E_GOODS_OFFLINE for non-ON goods', async () => {
+    db.goods.findFirst
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ id: 2, status: 'OFF' })
     const res = await request(app).get('/api/v1/goods/2')
     expect(res.status).toBe(404)
     expect(res.body.code).toBe('E_GOODS_OFFLINE')
+  })
+
+  it('returns E_GOODS_NOT_FOUND for missing goods', async () => {
+    db.goods.findFirst.mockResolvedValue(null)
+    const res = await request(app).get('/api/v1/goods/999')
+    expect(res.status).toBe(404)
+    expect(res.body.code).toBe('E_GOODS_NOT_FOUND')
   })
 })

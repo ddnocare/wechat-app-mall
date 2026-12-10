@@ -7,7 +7,7 @@ export interface AdminLoginDeps {
   compare: (plain: string, hash: string) => Promise<boolean>
   sign: (payload: TokenPayload) => string
   now: () => Date
-  recordFailure?: (adminId: number, failedCount: number, now: Date) => Promise<void>
+  recordFailure?: (adminId: number, now: Date) => Promise<number>
   resetFailures?: (adminId: number) => Promise<void>
 }
 
@@ -16,14 +16,15 @@ export async function adminLogin(
   deps: AdminLoginDeps
 ): Promise<{ token: string; adminId: number; username: string }> {
   const admin = await deps.findAdmin(input.username)
-  if (!admin) throw new AppError('E_ADMIN_NOT_FOUND', '账号或密码错误', 401)
+  if (!admin) throw new AppError('E_BAD_CREDENTIAL', '账号或密码错误', 401)
   if (admin.status !== 'NORMAL') throw new AppError('E_ADMIN_DISABLED', '账号已停用，请联系管理员', 401)
   if (admin.lockedUntil && admin.lockedUntil > deps.now()) throw new AppError('E_ADMIN_LOCKED', '尝试次数过多，请 15 分钟后再试', 401)
   const now = deps.now()
   const ok = await deps.compare(input.password, admin.passwordHash)
   if (!ok) {
-    const failedCount = admin.failedCount + 1
-    if (deps.recordFailure) await deps.recordFailure(admin.id, failedCount, now)
+    const failedCount = deps.recordFailure
+      ? await deps.recordFailure(admin.id, now)
+      : admin.failedCount + 1
     if (failedCount >= 5) throw new AppError('E_ADMIN_LOCKED', '尝试次数过多，请 15 分钟后再试', 401)
     throw new AppError('E_BAD_CREDENTIAL', '账号或密码错误', 401)
   }
@@ -40,6 +41,7 @@ export interface WechatLoginDeps {
   findUser: (openid: string) => Promise<User | null>
   createUser: (input: { openid: string; unionid?: string }) => Promise<User>
   sign: (payload: TokenPayload) => string
+  defaultNickname?: string
 }
 
 export async function wechatLogin(
@@ -53,8 +55,7 @@ export async function wechatLogin(
     session = await deps.exchangeCode(input.code)
   } catch (err) {
     if (err instanceof AppError) throw err
-    const detail = err as { code?: string; message?: string }
-    throw new AppError(detail.code || 'E_WECHAT_CODE_INVALID', detail.message || '登录码无效', 400)
+    throw new AppError('E_WECHAT_CODE_INVALID', '登录码无效，请重试', 400)
   }
   if (!session || !session.openid) {
     throw new AppError('E_WECHAT_CODE_INVALID', '登录码无效', 400)
@@ -62,7 +63,13 @@ export async function wechatLogin(
 
   let user = await deps.findUser(session.openid)
   if (!user) {
-    user = await deps.createUser({ openid: session.openid, unionid: session.unionid })
+    try {
+      user = await deps.createUser({ openid: session.openid, unionid: session.unionid })
+    } catch (err) {
+      if ((err as { code?: string }).code !== 'P2002') throw err
+      user = await deps.findUser(session.openid)
+      if (!user) throw err
+    }
   }
   if (user.status !== 'NORMAL') throw new AppError('E_USER_DISABLED', '账号已禁用', 403)
 
@@ -71,7 +78,7 @@ export async function wechatLogin(
     userInfo: {
       id: user.id,
       openid: user.openid,
-      nickname: user.nickname || '家具用户',
+      nickname: user.nickname || deps.defaultNickname || '家具用户',
       avatar: user.avatar || ''
     }
   }

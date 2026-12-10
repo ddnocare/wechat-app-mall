@@ -9,6 +9,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { ElMessage } from 'element-plus'
 import { useAuthStore } from '../stores/auth'
 
 const username = ref('admin')
@@ -17,8 +18,16 @@ const auth = useAuthStore()
 const router = useRouter()
 
 async function submit() {
-  await auth.login(username.value, password.value)
-  await router.push('/categories')
+  if (!username.value.trim() || !password.value) {
+    ElMessage.warning('请输入账号和密码')
+    return
+  }
+  try {
+    await auth.login(username.value, password.value)
+    await router.push('/categories')
+  } catch (error: any) {
+    ElMessage.error(error.response?.data?.message ?? '登录失败，请稍后重试')
+  }
 }
 </script>
 <style scoped>

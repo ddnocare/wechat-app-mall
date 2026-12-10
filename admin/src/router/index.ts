@@ -7,6 +7,8 @@ import Config from '../views/Config.vue'
 import AdminUsers from '../views/AdminUsers.vue'
 import AuditLogs from '../views/AuditLogs.vue'
 
+export const hasAdminToken = () => Boolean(localStorage.getItem('admin_token'))
+
 export const router = createRouter({
   history: createWebHistory(),
   routes: [
@@ -20,4 +22,12 @@ export const router = createRouter({
     { path: '/audit-logs', component: AuditLogs },
     { path: '/', redirect: '/categories' }
   ]
+})
+
+router.beforeEach((to, _from, next) => {
+  if (to.path === '/login' || hasAdminToken()) {
+    next()
+    return
+  }
+  next('/login')
 })

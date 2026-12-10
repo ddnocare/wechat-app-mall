@@ -1,12 +1,18 @@
+const CC = require('../../utils/config-center.js')
+
 Page({
   data: {
 
   },
   onLoad: function (options) {
-    const hot_search_words = wx.getStorageSync('hot_search_words')
+    this.applyHotWords(CC.get)
+    CC.refresh(this, get => this.applyHotWords(get))
+  },
+  applyHotWords(get) {
+    const value = get('hotSearchWords', wx.getStorageSync('hot_search_words') || '')
     this.setData({
       list: wx.getStorageSync('searchHis'),
-      hot_search_words: hot_search_words ? hot_search_words.split(',') : null
+      hot_search_words: value ? String(value).split(',') : null
     })
   },
   onShow: function () {

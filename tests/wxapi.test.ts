@@ -16,6 +16,34 @@ describe('wxapi compatibility', () => {
     } as any
   })
 
+  it('reads banners, notices and ad positions from merchant config', async () => {
+    wx.setStorageSync('lb_config_center', {
+      banners: [{ title: '双11', type: 'index', sort: 1, status: 'ON' }],
+      notices: [{ title: '公告一' }, { title: '公告二' }],
+      adPositions: [{ key: 'indexPop', url: '/pages/index/index' }]
+    })
+    const banners = await WXAPI.banners({ type: 'index' })
+    expect(banners.data[0].title).toBe('双11')
+    const notices = await WXAPI.noticeList({ pageSize: 1 })
+    expect(notices.data).toEqual([{ title: '公告一' }])
+    const ad = await WXAPI.adPosition('indexPop')
+    expect(ad.data.url).toBe('/pages/index/index')
+  })
+
+  it('reads shop name, receiver defaults, order status and agreement pages from config', async () => {
+    wx.setStorageSync('lb_config_center', {
+      shopName: '我的家具',
+      defaultReceiverName: '张三',
+      defaultReceiverPhone: '13900000000',
+      orderStatusDict: { CREATED: '待发货', CANCELLED: '已取消', SHIPPED: '已发货' },
+      serviceAgreement: '<p>协议内容</p>'
+    })
+    const cartInfo = await WXAPI.shippingCarInfo()
+    expect(cartInfo.data.shopList[0].name).toBe('我的家具')
+    const agreement = await WXAPI.cmsPage('yhxy')
+    expect(agreement.data.info.content).toBe('<p>协议内容</p>')
+  })
+
   it('maps mall config to apifm-shaped rows', async () => {
     wx.request = vi.fn(({ success }) => success({
       data: { code: 0, data: { mallName: '家具商城', hotSearchWords: '沙发', shareTitle: '家具商城' } }
@@ -69,6 +97,51 @@ describe('wxapi compatibility', () => {
       propertyValueIds: [2, 5],
       propertyChildIds: '1:2,2:5'
     })
+  })
+
+  it('exposes real property value ids so SKU selection reaches the backend', async () => {
+    wx.request = vi.fn(({ success }) => success({
+      data: {
+        code: 0,
+        data: {
+          id: 1, name: '沙发', pic: '/a.png', price: 100, stock: 5,
+          properties: [{ id: 11, name: '颜色', values: [{ id: 21, name: '米白' }, { id: 22, name: '深灰' }] }]
+        }
+      }
+    }))
+    const res = await WXAPI.goodsDetailV2({ id: 1 })
+    expect(res.data.properties[0].id).toBe(11)
+    expect(res.data.properties[0].childsCurGoods.map((item: any) => item.id)).toEqual([21, 22])
+    expect(res.data.skuList.map((sku: any) => sku.propertyChildIds)).toEqual(['11:21', '11:22'])
+  })
+
+  it('clamps cart quantity between 1 and 99', async () => {
+    wx.request = vi.fn(({ success }) => success({
+      data: { code: 0, data: { id: 1, name: '沙发', pic: '/a.png', price: 100 } }
+    }))
+
+    await WXAPI.shippingCarInfoAddItem('token', 1, 500)
+    let info = await WXAPI.shippingCarInfo()
+    expect(info.data.items[0].number).toBe(99)
+
+    await WXAPI.shippingCarInfoModifyNumber('token', info.data.items[0].key, -5)
+    info = await WXAPI.shippingCarInfo()
+    expect(info.data.items[0].number).toBe(1)
+  })
+
+  it('accepts both legacy orderDetail argument orders', async () => {
+    let url = ''
+    wx.getStorageSync = vi.fn(key => key === 'token' ? 'legacy-token' : '')
+    wx.request = vi.fn(options => {
+      url = options.url
+      options.success({ data: { code: 0, data: { id: 7, status: 'CREATED', amount: 100, items: [], addressJson: '{}' } } })
+    })
+
+    await WXAPI.orderDetail(7, 'legacy-token')
+    expect(url).toContain('/orders/7')
+
+    await WXAPI.orderDetail('legacy-token', 8)
+    expect(url).toContain('/orders/8')
   })
 
   it('normalizes propertyChildIds strings when submitting an order', async () => {

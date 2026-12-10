@@ -32,16 +32,16 @@ model Category {
 model Goods {
   id             Int            @id @default(autoincrement())
   categoryId     Int
-  name           String
-  characteristic String?
+  name           String         @db.VarChar(100)
+  characteristic String?        @db.Text
   pic            String?
-  picsJson       String         @default("[]")
+  picsJson       String         @default("[]") @db.Text
   price          Decimal        @db.Decimal(10, 2)
   originalPrice  Decimal?       @db.Decimal(10, 2)
   stock          Int            @default(0)
   sales          Int            @default(0)
   status         String         @default("DRAFT")
-  extJson        String?
+  extJson        String?        @db.Text
   category       Category       @relation(fields: [categoryId], references: [id])
   properties     Property[]
   orderItems     OrderItem[]
@@ -65,8 +65,8 @@ model PropertyValue {
 }
 
 model MallConfig {
-  key   String @id
-  value String
+  key   String @id @db.VarChar(100)
+  value String @db.Text
 }
 
 model Order {
@@ -74,7 +74,7 @@ model Order {
   userId      Int
   status      String      @default("CREATED")
   amount      Decimal     @db.Decimal(10, 2)
-  addressJson String
+  addressJson String         @db.Text
   remark      String?
   createdAt   DateTime    @default(now())
   user        User        @relation(fields: [userId], references: [id])
@@ -85,7 +85,7 @@ model OrderItem {
   id                   Int     @id @default(autoincrement())
   orderId              Int
   goodsId              Int
-  propertySnapshotJson String
+  propertySnapshotJson String         @db.Text
   qty                  Int
   price                Decimal @db.Decimal(10, 2)
   order                Order   @relation(fields: [orderId], references: [id])
@@ -107,7 +107,7 @@ model AuditLog {
   id         Int      @id @default(autoincrement())
   actorType  String
   actorId    Int
-  action     String
-  target     String
+  action     String      @db.VarChar(100)
+  target     String      @db.Text
   createdAt  DateTime @default(now())
 }

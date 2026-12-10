@@ -7,10 +7,7 @@
     <image class="show-type" src="/images/icon/list{{listType}}.svg" bindtap="changeShowType"></image>
   </view>
   <view class="filters">
-    <view class="item {{orderBy==''?'active':''}}" data-val="" bindtap="filter">综合</view>
-    <view class="item {{orderBy=='addedDown'?'active':''}}" data-val="addedDown" bindtap="filter">新品</view>
-    <view class="item {{orderBy=='ordersDown'?'active':''}}" data-val="ordersDown" bindtap="filter">销量</view>
-    <view class="item {{orderBy=='priceUp'?'active':''}}" data-val="priceUp" bindtap="filter">价格</view>
+    <view class="item {{orderBy==item.key?'active':''}}" wx:for="{{sorts}}" wx:key="key" data-val="{{item.key}}" bindtap="filter">{{item.name}}</view>
   </view>
 </van-sticky>
 

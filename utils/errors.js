@@ -19,6 +19,11 @@ const ERROR_MESSAGES = {
   E_ADMIN_LOCKED: '尝试次数过多，请 15 分钟后再试',
   E_ADMIN_FORBIDDEN: '无权限操作',
   E_DB_DUPLICATE: '数据已存在',
+  E_VALIDATION: '请求参数有误',
+  E_NOT_FOUND: '数据不存在',
+  E_CONFIG_INVALID: '配置数据有误',
+  E_CONFIG_KEY_UNKNOWN: '未知配置项',
+  E_INTERNAL: '服务器内部错误',
   E_NETWORK: '网络异常，请稍后重试'
 }
 

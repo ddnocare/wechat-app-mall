@@ -1,5 +1,6 @@
 const { request } = require('./request')
 const { getErrorMessage } = require('./errors.js')
+const CC = require('./config-center.js')
 
 const ok = data => ({ code: 0, msg: 'ok', data })
 const fail = err => ({ code: err.code || 'E_INTERNAL', msg: getErrorMessage(err.code, err.message), data: null })
@@ -28,6 +29,15 @@ function parseJson(value, fallback) {
   if (!value) return fallback
   if (typeof value === 'object') return value
   try { return JSON.parse(value) } catch (err) { return fallback }
+}
+
+function normalizeOrderDetailId(args) {
+  const [first, second, , fourth] = args
+  if (fourth !== undefined && fourth !== null && fourth !== '') return fourth
+  const isId = value => typeof value === 'number' || (typeof value === 'string' && /^\d+$/.test(value))
+  if (isId(second) && !isId(first)) return second
+  if (isId(first)) return first
+  return 0
 }
 
 function parsePropertyChildIds(value) {
@@ -74,8 +84,8 @@ function normalizeItems(payload, goodsJsonStr) {
 function normalizeAddress(payload, address) {
   const source = address || (payload && payload.curAddressData) || {}
   return {
-    name: source.name || source.linkMan || '家具用户',
-    phone: source.phone || source.mobile || '13800000000',
+    name: source.name || source.linkMan || CC.get('defaultReceiverName', '家具用户'),
+    phone: source.phone || source.mobile || CC.get('defaultReceiverPhone', '13800000000'),
     province: source.province || source.provinceStr || '',
     city: source.city || source.cityStr || '',
     district: source.district || source.areaStr || '',
@@ -84,9 +94,10 @@ function normalizeAddress(payload, address) {
 }
 
 function orderStatus(order) {
-  if (order.status === 'CANCELLED') return { status: 5, statusStr: '已取消' }
-  if (order.status === 'CREATED') return { status: 1, statusStr: '待发货' }
-  return { status: 1, statusStr: order.status || '待发货' }
+  const dict = CC.get('orderStatusDict', { CREATED: '待发货', CANCELLED: '已取消' })
+  if (order.status === 'CANCELLED') return { status: 5, statusStr: dict.CANCELLED || '已取消' }
+  if (order.status === 'CREATED') return { status: 1, statusStr: dict.CREATED || '待发货' }
+  return { status: 1, statusStr: dict[order.status] || order.status || '待发货' }
 }
 
 function toApifmOrder(order) {
@@ -154,7 +165,8 @@ const WXAPI = {
         categoryId: params.categoryId,
         page: params.page,
         pageSize: params.pageSize,
-        keyword: params.name || params.keyword
+        keyword: params.name || params.keyword,
+        orderBy: params.orderBy
       })
       const data = await request(`/goods${query ? `?${query}` : ''}`)
       const result = (data.list || []).map(item => ({
@@ -179,11 +191,11 @@ const WXAPI = {
       priceCache[data.id] = { price, originalPrice: Number(data.originalPrice || 0) }
 
       const properties = (data.properties || []).map((p, index) => ({
-        id: index + 1,
+        id: p.id ?? index + 1,
         name: p.name,
         optionValueId: null,
         childsCurGoods: (p.values || []).map((v, valueIndex) => ({
-          id: valueIndex + 1,
+          id: v.id ?? valueIndex + 1,
           name: v.name,
           active: false,
           hidden: false
@@ -199,7 +211,7 @@ const WXAPI = {
       })
       const skuList = combinations.length && combinations[0].length
         ? combinations.map(ids => ({
-          propertyChildIds: ids.map((valueId, index) => `${index + 1}:${valueId}`).join(','),
+          propertyChildIds: ids.map((valueId, index) => `${properties[index].id}:${valueId}`).join(','),
           price,
           originalPrice: Number(data.originalPrice || 0),
           store: data.stock
@@ -268,7 +280,7 @@ const WXAPI = {
   async shopSubdetail() { return ok({}) },
   async videoDetail() { return ok({}) },
   async goodsOutofstockRegistration() { return ok({}) },
-  async goodsDynamicV2() { return ok({ result: [] }) },
+  async goodsDynamicV2() { return ok({ result: CC.get('goodsDynamic', []) }) },
 
   async shippingCarInfo() {
     const items = cart().map(item => ({ ...item, shopId: item.shopId ?? 0, selected: item.selected !== false }))
@@ -277,7 +289,7 @@ const WXAPI = {
       items,
       shopList: [{
         id: 0,
-        name: '家具商城',
+        name: CC.get('shopName', '家具商城'),
         goodsList: items,
         items
       }]
@@ -290,18 +302,21 @@ const WXAPI = {
       const items = cart()
       const ids = propertyValueIdsOf(propertyValueIds)
       const key = cartKey(goodsId, ids)
+      const qty = Math.min(99, Math.max(1, Number(number) || 1))
       const existing = items.find(item => item.key === key)
-      if (existing) existing.number += Number(number)
+      if (existing) existing.number = Math.min(99, existing.number + qty)
       else items.push({
         key,
         goodsId,
-        number: Number(number),
+        number: qty,
         name: detail.name,
         pic: detail.pic,
         characteristic: detail.characteristic,
         price: detail.price,
         propertyValueIds: ids,
-        propertyChildIds: ids.map((id, index) => `${index + 1}:${id}`).join(','),
+        propertyChildIds: typeof propertyValueIds === 'string' && propertyValueIds
+          ? propertyValueIds
+          : ids.map(id => `0:${id}`).join(','),
         selected: true
       })
       saveCart(items)
@@ -310,7 +325,8 @@ const WXAPI = {
   },
 
   async shippingCarInfoModifyNumber(token, key, number) {
-    const items = cart().map(item => item.key === key ? { ...item, number: Number(number) } : item)
+    const qty = Math.min(99, Math.max(1, Number(number) || 1))
+    const items = cart().map(item => item.key === key ? { ...item, number: qty } : item)
     saveCart(items)
     return ok({})
   },
@@ -374,9 +390,9 @@ const WXAPI = {
     } catch (err) { return fail(err) }
   },
 
-  async orderDetail(id, token) {
+  async orderDetail(...args) {
     try {
-      const data = await request(`/orders/${id}`, { needAuth: true })
+      const data = await request(`/orders/${normalizeOrderDetailId(args)}`, { needAuth: true })
       const order = toApifmOrder(data)
       return ok({ ...order, orderInfo: order })
     } catch (err) { return fail(err) }
@@ -394,9 +410,9 @@ const WXAPI = {
     const id = wx.getStorageSync('uid') || 0
     return ok({
       id,
-      nickname: '家具用户',
+      nickname: CC.get('defaultNickname', '家具用户'),
       avatar: '',
-      base: { id, nick: '家具用户', avatarUrl: '', mobile: '' }
+      base: { id, nick: CC.get('defaultNickname', '家具用户'), avatarUrl: '', mobile: '' }
     })
   },
   async orderStatistics() {
@@ -409,10 +425,33 @@ const WXAPI = {
   async shippingCarInfoRemoveAllV2() { return ok({}) },
   async jdvopCartInfoV2() { return ok({ items: [], number: 0 }) },
   async jdvopCartRemoveV2() { return ok({}) },
-  async banners() { return ok([]) },
-  async noticeList() { return ok([]) },
-  async cmsCategories() { return ok([]) },
-  async adPosition() { return ok([]) },
+  async banners(params = {}) {
+    const type = typeof params === 'string' ? params : (params.type || 'index')
+    const list = CC.get('banners', [])
+    return ok(list.filter(item => item.type === type && item.status !== 'OFF')
+      .sort((a, b) => (a.sort || 0) - (b.sort || 0)))
+  },
+  async noticeList(params = {}) {
+    const size = Number(params.pageSize || 10)
+    const list = CC.get('notices', [])
+    return ok(list.slice(0, size))
+  },
+  async cmsCategories() { return ok(CC.get('cmsCategories', [])) },
+  async cmsPage(key) {
+    const pages = {
+      aboutus: { title: '关于我们', config: 'aboutContent' },
+      yhxy: { title: '用户协议', config: 'serviceAgreement' },
+      ysxy: { title: '隐私政策', config: 'privacyPolicy' }
+    }
+    const page = pages[key]
+    if (!page) return ok(null)
+    return ok({ info: { title: page.title, content: String(CC.get(page.config, '')) } })
+  },
+  async adPosition(key) {
+    const name = typeof key === 'string' ? key : (key && key.key)
+    const found = CC.get('adPositions', []).find(item => item.key === name)
+    return ok(found || {})
+  },
   async coupons() { return ok([]) },
   async payLogs() { return ok([]) },
   async orderDelivery() { return ok({}) },

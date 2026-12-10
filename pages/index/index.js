@@ -2,7 +2,21 @@ const WXAPI = require('apifm-wxapi')
 const TOOLS = require('../../utils/tools.js')
 const AUTH = require('../../utils/auth')
 const CONFIG = require('../../config.js')
+const CC = require('../../utils/config-center.js')
 const APP = getApp()
+
+function sectionMap() {
+  return (CC.get('homeSections', []) || []).reduce((acc, item) => {
+    acc[item.key] = item
+    return acc
+  }, {})
+}
+
+function slotGoods(list, slot) {
+  const slots = CC.get('recommendSlots', {})
+  const ids = Array.isArray(slots[slot]) ? slots[slot].map(Number) : []
+  return ids.length ? (list || []).filter(g => ids.indexOf(Number(g.id)) >= 0) : (list || [])
+}
 
 Page({
   data: {
@@ -21,56 +35,32 @@ Page({
     indexCategories: [], // 分类专区（type == 'index' 的商品分类）
     showBackTop: false,  // 是否显示返回顶部按钮
     customerServiceType: CONFIG.customerServiceType,
+    sections: sectionMap(),
   },
   tabClick(e) {
     // 商品分类点击
     const category = this.data.categories.find(ele => {
       return ele.id == e.currentTarget.dataset.id
     })
-    if (category.vopCid1 || category.vopCid2) {
-      wx.navigateTo({
-        url: '/pages/goods/list-vop?cid1=' + (category.vopCid1 ? category.vopCid1 : '') + '&cid2=' + (category.vopCid2 ? category.vopCid2 : ''),
-      })
-    } else {
-      wx.setStorageSync("_categoryId", category.id)
-      wx.switchTab({
-        url: '/pages/category/category',
-      })
-    }
-  },
-  tabClickCms(e) {
-    // 文章分类点击
-    const category = this.data.cmsCategories[e.currentTarget.dataset.idx]
-    wx.navigateTo({
-      url: '/pages/cms/list?categoryId=' + category.id,
+    wx.setStorageSync("_categoryId", category.id)
+    wx.switchTab({
+      url: '/pages/category/category',
     })
+  },
+  tabClickCms() {
+    wx.showToast({ title: '文章中心暂未开放', icon: 'none' })
   },
   toDetailsTap: function(e) {
     console.log(e);
     const id = e.currentTarget.dataset.id
     const supplytype = e.currentTarget.dataset.supplytype
-    const yyId = e.currentTarget.dataset.yyid
-    if (supplytype == 'cps_jd') {
-      wx.navigateTo({
-        url: `/packageCps/pages/goods-details/cps-jd?id=${id}`,
-      })
-    } else if (supplytype == 'vop_jd') {
-      wx.navigateTo({
-        url: `/pages/goods-details/vop?id=${yyId}&goodsId=${id}`,
-      })
-    } else if (supplytype == 'cps_pdd') {
-      wx.navigateTo({
-        url: `/packageCps/pages/goods-details/cps-pdd?id=${id}`,
-      })
-    } else if (supplytype == 'cps_taobao') {
-      wx.navigateTo({
-        url: `/packageCps/pages/goods-details/cps-taobao?id=${id}`,
-      })
-    } else {
-      wx.navigateTo({
-        url: `/pages/goods-details/index?id=${id}`,
-      })
+    if (supplytype && supplytype !== 'self') {
+      wx.showToast({ title: '该商品类型暂未开放', icon: 'none' })
+      return
     }
+    wx.navigateTo({
+      url: `/pages/goods-details/index?id=${id}`,
+    })
   },
   tapBanner(e) {
     const item = e.currentTarget.dataset.item
@@ -133,9 +123,7 @@ Page({
       recommendStatus: 1
     }).then(res => {
       if (res.code === 0){
-        that.setData({
-          goodsRecommend: res.data.result
-        })
+        that.setData({ goodsRecommend: slotGoods(res.data.result, 'recommend') })
       }      
     })
     that.getCoupons()
@@ -160,6 +148,8 @@ Page({
     })
     this.setData({
       mallName:wx.getStorageSync('mallName')?wx.getStorageSync('mallName'):'',
+      sections: sectionMap(),
+      customerServiceType: CC.get('customerServiceType', CONFIG.customerServiceType),
       show_buy_dynamic: wx.getStorageSync('show_buy_dynamic'),
       hidden_goods_index: wx.getStorageSync('hidden_goods_index'),
     })
@@ -180,7 +170,7 @@ Page({
         }
       })
       this.setData({
-        miaoshaGoods: res.data.result
+        miaoshaGoods: slotGoods(res.data.result, 'miaosha')
       })
     }
   },
@@ -326,13 +316,13 @@ Page({
   },
   onShareAppMessage: function() {    
     return {
-      title: '"' + wx.getStorageSync('mallName') + '" ' + wx.getStorageSync('share_profile'),
+      title: '"' + CC.get('mallName', wx.getStorageSync('mallName')) + '" ' + CC.get('shareTitle', wx.getStorageSync('share_profile')),
       path: '/pages/index/index?inviter_id=' + wx.getStorageSync('uid')
     }
   },
   onShareTimeline() {    
     return {
-      title: '"' + wx.getStorageSync('mallName') + '" ' + wx.getStorageSync('share_profile'),
+      title: '"' + CC.get('mallName', wx.getStorageSync('mallName')) + '" ' + CC.get('shareTitle', wx.getStorageSync('share_profile')),
       query: 'inviter_id=' + wx.getStorageSync('uid'),
       imageUrl: wx.getStorageSync('share_pic')
     }
@@ -383,7 +373,7 @@ Page({
           }
         })
         this.setData({
-          kanjiaList: res.data.result
+          kanjiaList: slotGoods(res.data.result, 'kanjia')
         })
       }
     }
@@ -399,7 +389,7 @@ Page({
     }).then(res => {
       if (res.code === 0) {
         _this.setData({
-          pingtuanList: res.data.result
+          pingtuanList: slotGoods(res.data.result, 'pingtuan')
         })
       }
     })
@@ -409,11 +399,8 @@ Page({
       url: '/pages/search/index'
     })
   },
-  goNotice(e) {
-    const id = e.currentTarget.dataset.id
-    wx.navigateTo({
-      url: '/pages/notice/show?id=' + id,
-    })
+  goNotice() {
+    wx.showToast({ title: '公告详情暂未开放', icon: 'none' })
   },
   async adPosition() {
     let res = await WXAPI.adPosition('indexPop')
@@ -488,8 +475,8 @@ Page({
   // 企业微信客服（与商品详情页保持一致）
   customerService() {
     wx.openCustomerServiceChat({
-      extInfo: { url: wx.getStorageSync('customerServiceChatUrl') },
-      corpId: wx.getStorageSync('customerServiceChatCorpId'),
+      extInfo: { url: CC.get('customerServiceChatUrl', wx.getStorageSync('customerServiceChatUrl')) },
+      corpId: CC.get('customerServiceChatCorpId', wx.getStorageSync('customerServiceChatCorpId')),
       showMessageCard: true,
       success(res) {},
       fail(err) {

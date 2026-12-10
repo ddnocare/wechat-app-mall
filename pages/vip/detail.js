@@ -1,8 +1,10 @@
 const WXAPI = require('apifm-wxapi')
 const AUTH = require('../../utils/auth')
+const CC = require('../../utils/config-center.js')
 
 Page({
   data: {
+    benefitTitles: CC.get('vipBenefits', ['购物折扣', '升级赠送', '每月赠送', '专享优惠券']),
     levelId: 0,
     levelDetail: null,
     extJsonKeys: [],
@@ -183,7 +185,7 @@ Page({
       benefits.push(`每月${info.sendPerMonthScore}积分`)
     }
     if (info.sendPerMonthCoupons) {
-      benefits.push('专享优惠券')
+      benefits.push(this.data.benefitTitles[3] || '专享优惠券')
     }
 
     this.setData({

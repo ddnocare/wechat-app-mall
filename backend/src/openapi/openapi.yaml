@@ -83,9 +83,17 @@ paths:
     post:
       summary: Cancel demo order
       responses: { '200': { description: ok } }
+  /api/v1/admin/config/definitions:
+    get:
+      summary: List configurable business dictionaries
+      responses: { '200': { description: ok } }
   /api/v1/admin/config/mall/{key}:
     put:
       summary: Update mall config
+      responses: { '200': { description: ok } }
+  /api/v1/admin/config/mall/batch:
+    post:
+      summary: Batch update mall config
       responses: { '200': { description: ok } }
   /api/v1/admin/admin-users:
     get:

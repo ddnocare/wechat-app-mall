@@ -5,8 +5,13 @@ import { requireAuth, signToken } from '../../middleware/auth.js'
 import { AppError } from '../../errors.js'
 import { loadConfig } from '../../config.js'
 import { adminLogin, wechatLogin } from './auth.service.js'
+import { getMallConfig } from '../config/config.service.js'
 
 export const authRouter = Router()
+const nicknameOf = (config: Record<string, unknown>) => String(config.defaultNickname || '家具用户')
+const safeConfig = async () => {
+  try { return await getMallConfig({ findMany: () => prisma.mallConfig.findMany() }) } catch { return {} }
+}
 
 authRouter.post('/admin/auth/login', async (req, res, next) => {
   try {
@@ -19,9 +24,19 @@ authRouter.post('/admin/auth/login', async (req, res, next) => {
         compare: (plain, hash) => bcrypt.compare(plain, hash),
         sign: payload => signToken(payload, '8h'),
         now: () => new Date(),
-        recordFailure: async (adminId, failedCount, now) => {
-          const lockedUntil = failedCount >= 5 ? new Date(now.getTime() + 15 * 60 * 1000) : null
-          await prisma.adminUser.update({ where: { id: adminId }, data: { failedCount, lockedUntil } })
+        recordFailure: async (adminId, now) => {
+          const updated = await prisma.adminUser.update({
+            where: { id: adminId },
+            data: { failedCount: { increment: 1 } },
+            select: { failedCount: true }
+          })
+          if (updated.failedCount >= 5) {
+            await prisma.adminUser.update({
+              where: { id: adminId },
+              data: { lockedUntil: new Date(now.getTime() + 15 * 60 * 1000) }
+            })
+          }
+          return updated.failedCount
         },
         resetFailures: async adminId => {
           await prisma.adminUser.update({ where: { id: adminId }, data: { failedCount: 0, lockedUntil: null, lastLoginAt: new Date() } })
@@ -48,7 +63,7 @@ async function exchangeWechatCode(code: string): Promise<{ openid: string; union
   const response = await fetch(url)
   const body = await response.json() as { errcode?: number; errmsg?: string; openid?: string; unionid?: string }
   if (body.errcode || !body.openid) {
-    throw new AppError('E_WECHAT_CODE_INVALID', body.errmsg || '登录码无效', 400)
+    throw new AppError('E_WECHAT_CODE_INVALID', '登录码无效，请重试', 400)
   }
   return { openid: body.openid, unionid: body.unionid }
 }
@@ -57,15 +72,18 @@ authRouter.post('/auth/wechat-login', async (req, res, next) => {
   try {
     const { code } = req.body as { code?: string }
     if (!code) throw new AppError('E_WECHAT_CODE_INVALID', '登录码无效', 400)
+    const config = await safeConfig()
+    const defaultNickname = nicknameOf(config)
     const result = await wechatLogin(
       { code },
       {
         exchangeCode: exchangeWechatCode,
         findUser: openid => prisma.user.findUnique({ where: { openid } }),
         createUser: input => prisma.user.create({
-          data: { openid: input.openid, unionid: input.unionid || null, nickname: '家具用户' }
+          data: { openid: input.openid, unionid: input.unionid || null, nickname: defaultNickname }
         }),
-        sign: payload => signToken(payload, '7d')
+        sign: payload => signToken(payload, '7d'),
+        defaultNickname
       }
     )
     res.json({ code: 0, message: 'ok', data: result })
@@ -78,13 +96,14 @@ authRouter.get('/auth/me', requireAuth, async (req, res, next) => {
   try {
     const user = await prisma.user.findUnique({ where: { id: req.user!.sub } })
     if (!user || user.status !== 'NORMAL') throw new AppError('E_UNAUTHORIZED', '请先登录', 401)
+    const config = await safeConfig()
     res.json({
       code: 0,
       message: 'ok',
       data: {
         id: user.id,
         openid: user.openid,
-        nickname: user.nickname || '家具用户',
+        nickname: user.nickname || nicknameOf(config),
         avatar: user.avatar || ''
       }
     })
